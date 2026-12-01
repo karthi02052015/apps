@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinePrint Red-Flag Scanner — Local Legal & Policy Auditor</title>
+  <style>
+    :root {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-surface-alt: #f8fafc;
+      --bg-input: #ffffff;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+
+      /* Category Colors */
+      --cat-billing-bg: #fef2f2;
+      --cat-billing-border: #ef4444;
+      --cat-billing-text: #b91c1c;
+      --cat-billing-hl: rgba(239, 68, 68, 0.22);
+
+      --cat-privacy-bg: #f5f3ff;
+      --cat-privacy-border: #8b5cf6;
+      --cat-privacy-text: #6d28d9;
+      --cat-privacy-hl: rgba(139, 92, 246, 0.22);
+
+      --cat-waiver-bg: #fff7ed;
+      --cat-waiver-border: #f97316;
+      --cat-waiver-text: #c2410c;
+      --cat-waiver-hl: rgba(249, 115, 22, 0.22);
+
+      --cat-fees-bg: #fffbeb;
+      --cat-fees-border: #eab308;
+      --cat-fees-text: #a16207;
+      --cat-fees-hl: rgba(234, 179, 8, 0.28);
+
+      --cat-unilateral-bg: #ecfeff;
+      --cat-unilateral-border: #06b6d4;
+      --cat-unilateral-text: #0e7490;
+      --cat-unilateral-hl: rgba(6, 182, 212, 0.22);
+
+      /* Score Colors */
+      --score-good: #10b981;
+      --score-warn: #f59e0b;
+      --score-bad: #ef4444;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-surface-alt: #1e293b;
+      --bg-input: #0f172a;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-color: #1e293b;
+      --border-strong: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.4);
+
+      --cat-billing-bg: rgba(239, 68, 68, 0.14);
+      --cat-billing-border: #f87171;
+      --cat-billing-text: #fca5a5;
+      --cat-billing-hl: rgba(239, 68, 68, 0.35);
+
+      --cat-privacy-bg: rgba(139, 92, 246, 0.14);
+      --cat-privacy-border: #a78bfa;
+      --cat-privacy-text: #ddd6fe;
+      --cat-privacy-hl: rgba(139, 92, 246, 0.35);
+
+      --cat-waiver-bg: rgba(249, 115, 22, 0.14);
+      --cat-waiver-border: #fb923c;
+      --cat-waiver-text: #fdba74;
+      --cat-waiver-hl: rgba(249, 115, 22, 0.35);
+
+      --cat-fees-bg: rgba(234, 179, 8, 0.14);
+      --cat-fees-border: #facc15;
+      --cat-fees-text: #fef08a;
+      --cat-fees-hl: rgba(234, 179, 8, 0.35);
+
+      --cat-unilateral-bg: rgba(6, 182, 212, 0.14);
+      --cat-unilateral-border: #22d3ee;
+      --cat-unilateral-text: #a5f3fc;
+      --cat-unilateral-hl: rgba(6, 182, 212, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ef4444, #2563eb);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .privacy-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background-color: rgba(16, 185, 129, 0.14);
+      color: #059669;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    [data-theme="dark"] .privacy-badge {
+      color: #34d399;
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      padding: 0.48rem 0.85rem;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background-color: var(--bg-surface-alt);
+      border-color: var(--text-muted);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.primary:hover {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    button.ghost:hover {
+      background-color: var(--bg-surface-alt);
+      color: var(--text-primary);
+    }
+
+    button.sm {
+      font-size: 0.76rem;
+      padding: 0.32rem 0.65rem;
+    }
+
+    /* Main Split Layout */
+    main {
+      flex: 1;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 1.08fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 0.9rem 1.15rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      background-color: var(--bg-surface-alt);
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    /* Sample Bar */
+    .sample-bar {
+      padding: 0.7rem 1.15rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      background-color: var(--bg-surface);
+    }
+
+    .sample-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 0.25rem;
+    }
+
+    .preset-btn {
+      font-size: 0.76rem;
+      padding: 0.28rem 0.6rem;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .preset-btn:hover {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Editor & Highlight Switcher */
+    .view-tabs {
+      display: flex;
+      background-color: var(--bg-app);
+      padding: 2px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    .view-tab {
+      font-size: 0.76rem;
+      padding: 0.25rem 0.65rem;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 4px;
+    }
+
+    .view-tab.active {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .editor-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    textarea#policyInput {
+      width: 100%;
+      min-height: 430px;
+      max-height: 62vh;
+      padding: 1.15rem;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.65;
+    }
+
+    .highlighted-viewer {
+      display: none;
+      min-height: 430px;
+      max-height: 62vh;
+      overflow-y: auto;
+      padding: 1.15rem;
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .highlighted-viewer.active {
+      display: block;
+    }
+
+    textarea#policyInput.hidden {
+      display: none;
+    }
+
+    /* Inline Highlight Marks */
+    mark.rf-mark {
+      color: inherit;
+      padding: 0.1rem 0.22rem;
+      border-radius: 4px;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.15s ease;
+    }
+
+    mark.rf-mark:hover {
+      filter: brightness(0.92);
+    }
+
+    mark.rf-mark.active-pulse {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    mark.cat-billing { background-color: var(--cat-billing-hl); border-bottom-color: var(--cat-billing-border); }
+    mark.cat-privacy { background-color: var(--cat-privacy-hl); border-bottom-color: var(--cat-privacy-border); }
+    mark.cat-waiver  { background-color: var(--cat-waiver-hl); border-bottom-color: var(--cat-waiver-border); }
+    mark.cat-fees    { background-color: var(--cat-fees-hl); border-bottom-color: var(--cat-fees-border); }
+    mark.cat-unilateral { background-color: var(--cat-unilateral-hl); border-bottom-color: var(--cat-unilateral-border); }
+
+    .editor-footer {
+      padding: 0.75rem 1.15rem;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-surface-alt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .meta-stats {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .meta-stats span strong {
+      color: var(--text-primary);
+    }
+
+    /* Right Panel: Dashboard & Findings */
+    .dashboard-body {
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    /* Score & Readability Top Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 640px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      flex-shrink: 0;
+    }
+
+    .gauge-wrap svg {
+      width: 84px;
+      height: 84px;
+      transform: rotate(-90deg);
+    }
+
+    .gauge-bg {
+      fill: none;
+      stroke: var(--border-strong);
+      stroke-width: 8;
+    }
+
+    .gauge-fill {
+      fill: none;
+      stroke: var(--score-good);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 226.2;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.5s ease, stroke 0.4s ease;
+    }
+
+    .gauge-value {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .gauge-value small {
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .metric-info h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .verdict-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .verdict-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* Readability Box */
+    .readability-card {
+      background-color: var(--bg-surface-alt);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .readability-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .readability-top h3 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .grade-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .grade-number {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin: 0.25rem 0;
+    }
+
+    .readability-sub {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+    }
+
+    /* Category Filter Chips */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .cat-chip {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .cat-chip.active {
+      border-color: var(--accent);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .count-badge {
+      background-color: var(--bg-app);
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      color: var(--text-primary);
+    }
+
+    /* Findings Feed */
+    .findings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+    }
+
+    .finding-card {
+      border: 1px solid var(--border-color);
+      border-left-width: 4px;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      background-color: var(--bg-surface);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+
+    .finding-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
+    .finding-card.cat-billing { border-left-color: var(--cat-billing-border); background-color: var(--cat-billing-bg); }
+    .finding-card.cat-privacy { border-left-color: var(--cat-privacy-border); background-color: var(--cat-privacy-bg); }
+    .finding-card.cat-waiver  { border-left-color: var(--cat-waiver-border); background-color: var(--cat-waiver-bg); }
+    .finding-card.cat-fees    { border-left-color: var(--cat-fees-border); background-color: var(--cat-fees-bg); }
+    .finding-card.cat-unilateral { border-left-color: var(--cat-unilateral-border); background-color: var(--cat-unilateral-bg); }
+
+    .finding-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .finding-cat-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .cat-billing .finding-cat-tag { color: var(--cat-billing-text); }
+    .cat-privacy .finding-cat-tag { color: var(--cat-privacy-text); }
+    .cat-waiver  .finding-cat-tag { color: var(--cat-waiver-text); }
+    .cat-fees    .finding-cat-tag { color: var(--cat-fees-text); }
+    .cat-unilateral .finding-cat-tag { color: var(--cat-unilateral-text); }
+
+    .severity-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .finding-plain {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 0.45rem;
+    }
+
+    .finding-quote {
+      font-size: 0.79rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text-secondary);
+      background-color: var(--bg-surface);
+      padding: 0.45rem 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      line-height: 1.45;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    .empty-state h4 {
+      color: var(--text-primary);
+      margin-bottom: 0.3rem;
+      font-size: 0.95rem;
+    }
+
+    /* Recent Scans Drawer / Section */
+    .history-section {
+      border-top: 1px solid var(--border-color);
+      padding: 0.9rem 1.15rem;
+      background-color: var(--bg-surface-alt);
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+    }
+
+    .history-header h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .history-item {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.4rem 0.65rem;
+      font-size: 0.76rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent);
+    }
+
+    .history-score {
+      font-weight: 800;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      color: #fff;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background-color: #0f172a;
+      color: #f8fafc;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+    }
+
+    [data-theme="dark"] .toast {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      header .header-actions,
+      .sample-bar,
+      .view-tabs,
+      .editor-footer,
+      .history-section,
+      .filter-bar {
+        display: none !important;
+      }
+      main {
+        display: block !important;
+        padding: 0 !important;
+      }
+      .panel {
+        border: none !important;
+        box-shadow: none !important;
+        margin-bottom: 1.5rem;
+      }
+      .findings-list,
+      .highlighted-viewer {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      textarea#policyInput {
+        display: none !important;
+      }
+      .highlighted-viewer {
+        display: block !important;
+        border: 1px solid #ccc;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">FP</div>
+      <div class="brand-text">
+        <h1>
+          FinePrint Red-Flag Scanner
+          <span class="privacy-badge">100% Local &bull; Zero Uploads</span>
+        </h1>
+        <p>Instant deterministic clause &amp; readability auditor for contracts, Terms of Service, and rules</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="copyMarkdownBtn" title="Copy clean Markdown audit summary">
+        <span>&#128203;</span> Copy Markdown Report
+      </button>
+      <button id="printReportBtn" title="Print or save report as PDF">
+        <span>&#128424;</span> Print / PDF
+      </button>
+      <button id="themeToggleBtn" title="Toggle Dark/Light Theme" aria-label="Toggle Dark/Light Theme">
+        <span id="themeIcon">&#127769;</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Input & Highlighted Document -->
+    <section class="panel" aria-label="Document Input and Inline Highlighter">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>&#128196;</span> Document Text
+        </div>
+        <div class="view-tabs" role="tablist">
+          <button class="view-tab active" id="tabEdit" role="tab" aria-selected="true">Edit Raw Text</button>
+          <button class="view-tab" id="tabHighlight" role="tab" aria-selected="false">Highlighted Clauses</button>
+        </div>
+      </div>
+
+      <div class="sample-bar">
+        <span class="sample-label">Load Sample:</span>
+        <button class="preset-btn" data-sample="subscription">Sneaky Subscription Terms</button>
+        <button class="preset-btn" data-sample="freelance">Freelance Contract</button>
+        <button class="preset-btn" data-sample="contest">Contest Rules</button>
+        <button class="ghost sm" id="clearTextBtn" style="margin-left:auto;">Clear</button>
+      </div>
+
+      <div class="editor-container">
+        <textarea
+          id="policyInput"
+          placeholder="Paste Terms of Service, a rental lease, freelance agreement, or contest rules here to scan locally for hidden traps..."
+          spellcheck="false"
+        ></textarea>
+        <div id="highlightedViewer" class="highlighted-viewer" aria-live="polite"></div>
+      </div>
+
+      <div class="editor-footer">
+        <div class="meta-stats">
+          <span>Words: <strong id="wordCount">0</strong></span>
+          <span>Sentences: <strong id="sentenceCount">0</strong></span>
+          <span>Est. Read Time: <strong id="readTime">0 min</strong></span>
+        </div>
+        <button class="primary" id="scanNowBtn">
+          <span>&#128269;</span> Scan Fine Print
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Column: Audit Score, Readability & Plain-English Findings -->
+    <section class="panel" aria-label="Audit Results and Risk Breakdown">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>&#128737;</span> Risk &amp; Readability Audit
+        </div>
+        <span id="flagSummaryCount" style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">
+          0 Red Flags Detected
+        </span>
+      </div>
+
+      <div class="dashboard-body">
+        <!-- Trust Score & Readability -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="gauge-wrap">
+              <svg viewBox="0 0 84 84">
+                <circle class="gauge-bg" cx="42" cy="42" r="36"></circle>
+                <circle class="gauge-fill" id="gaugeCircle" cx="42" cy="42" r="36"></circle>
+              </svg>
+              <div class="gauge-value">
+                <span id="trustScoreVal">100</span>
+                <small>/ 100</small>
+              </div>
+            </div>
+            <div class="metric-info">
+              <h3>Consumer Trust Score</h3>
+              <div class="verdict-title" id="verdictTitle">Ready to Scan</div>
+              <p class="verdict-desc" id="verdictDesc">Paste text or choose a sample preset to evaluate hidden contractual risks.</p>
+            </div>
+          </div>
+
+          <div class="readability-card">
+            <div class="readability-top">
+              <h3>Readability Complexity</h3>
+              <span class="grade-pill" id="readabilityBadge">Standard</span>
+            </div>
+            <div class="grade-number" id="fkGradeDisplay">Grade —</div>
+            <p class="readability-sub" id="readabilityDesc">
+              Flesch-Kincaid Grade Level measures how dense and deliberately obfuscated the prose is.
+            </p>
+          </div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="filter-bar" id="filterBar" role="group" aria-label="Filter red flags by category">
+          <button class="cat-chip active" data-filter="all">
+            All Flags <span class="count-badge" id="count-all">0</span>
+          </button>
+          <button class="cat-chip" data-filter="billing">
+            <span class="cat-dot" style="background:var(--cat-billing-border)"></span>
+            Auto-Renewal &amp; Billing <span class="count-badge" id="count-billing">0</span>
+          </button>
+          <button class="cat-chip" data-filter="privacy">
+            <span class="cat-dot" style="background:var(--cat-privacy-border)"></span>
+            Data &amp; Privacy <span class="count-badge" id="count-privacy">0</span>
+          </button>
+          <button class="cat-chip" data-filter="waiver">
+            <span class="cat-dot" style="background:var(--cat-waiver-border)"></span>
+            Rights Waivers <span class="count-badge" id="count-waiver">0</span>
+          </button>
+          <button class="cat-chip" data-filter="fees">
+            <span class="cat-dot" style="background:var(--cat-fees-border)"></span>
+            Penalty Fees <span class="count-badge" id="count-fees">0</span>
+          </button>
+          <button class="cat-chip" data-filter="unilateral">
+            <span class="cat-dot" style="background:var(--cat-unilateral-border)"></span>
+            Unilateral Changes <span class="count-badge" id="count-unilateral">0</span>
+          </button>
+        </div>
+
+        <!-- Plain-English Flagged Clauses -->
+        <div class="findings-list" id="findingsList">
+          <div class="empty-state">
+            <h4>No Clauses Analyzed Yet</h4>
+            <p>Click one of the sample buttons on the left or paste your own contract text to begin.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Scans History -->
+      <div class="history-section">
+        <div class="history-header">
+          <h3>Recent Local Scans (Stored in Browser)</h3>
+          <button class="ghost sm" id="clearHistoryBtn">Clear History</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <span style="font-size:0.76rem; color:var(--text-muted);">No saved scans yet.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ==========================================================================
+         1. DETERMINISTIC PATTERN DICTIONARY & HEURISTIC WEIGHTS
+         ========================================================================== */
+      const CATEGORIES = {
+        billing: {
+          id: "billing",
+          label: "Auto-Renewal & Billing",
+          colorVar: "var(--cat-billing-border)"
+        },
+        privacy: {
+          id: "privacy",
+          label: "Data & Privacy Selling",
+          colorVar: "var(--cat-privacy-border)"
+        },
+        waiver: {
+          id: "waiver",
+          label: "Liability & Rights Waivers",
+          colorVar: "var(--cat-waiver-border)"
+        },
+        fees: {
+          id: "fees",
+          label: "Non-Refundable / Penalty Fees",
+          colorVar: "var(--cat-fees-border)"
+        },
+        unilateral: {
+          id: "unilateral",
+          label: "Unilateral Changes",
+          colorVar: "var(--cat-unilateral-border)"
+        }
+      };
+
+      const RULES = [
+        // --- Auto-Renewal & Billing ---
+        {
+          id: "auto-renew",
+          category: "billing",
+          weight: 9,
+          severity: "High Risk",
+          regex: /\b(automatically renew|auto-?renew(?:s|al|ed)?|evergreen renewal|recurring billing|charged automatically|continue indefinitely unless cancel(?:l)?ed)\b/gi,
+          explanation: "Your subscription will automatically bill you again unless you actively cancel before the deadline."
+        },
+        {
+          id: "advance-cancel-window",
+          category: "billing",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(at least \d+\s*(?:days?|business days?|months?)\s*(?:prior|before|in advance)|written notice.*prior to (?:the )?(?:end|expiration|renewal))\b/gi,
+          explanation: "Strict cancellation window: if you miss their advance notice cutoff, you are locked into paying for the next billing cycle."
+        },
+        {
+          id: "free-trial-trap",
+          category: "billing",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(free trial.*automatically convert|trial period.*charged the full|unless you cancel before the trial ends)\b/gi,
+          explanation: "Free-trial conversion trap: forgetting to cancel before the trial expires triggers an immediate full-price charge."
+        },
+        {
+          id: "negative-option",
+          category: "billing",
+          weight: 7,
+          severity: "Moderate Risk",
+          regex: /\b(deemed to have accepted|silence constitutes acceptance|failure to cancel shall constitute)\b/gi,
+          explanation: "Negative option billing: doing nothing is legally treated as agreeing to ongoing charges."
+        },
+
+        // --- Data & Privacy Selling ---
+        {
+          id: "sell-share-data",
+          category: "privacy",
+          weight: 10,
+          severity: "Critical Risk",
+          regex: /\b(sell(?:ing)?|monetize|license|rent|trade)\s+(?:your\s+)?(?:personal\s+)?(?:data|information|user content|profile)\s+(?:to|with)\s+(?:third parties|partners|advertisers|brokers|affiliates)\b/gi,
+          explanation: "Allows the company to sell, rent, or monetize your personal data or activity to outside advertisers and data brokers."
+        },
+        {
+          id: "third-party-sharing",
+          category: "privacy",
+          weight: 7,
+          severity: "Moderate Risk",
+          regex: /\b(share.*(?:personal information|data|browsing|location).*third-?party (?:partners|affiliates|marketing|advertisers))\b/gi,
+          explanation: "Your personal details or behavioral tracking data can be shared with external marketing partners."
+        },
+        {
+          id: "perpetual-ip-license",
+          category: "privacy",
+          weight: 9,
+          severity: "High Risk",
+          regex: /\b(irrevocable,?\s*perpetual,?\s*(?:worldwide,?\s*)?(?:royalty-?free\s*)?license|worldwide,?\s*royalty-?free,?\s*sublicensable\s*license|perpetual right to use,?\s*reproduce,?\s*modify)\b/gi,
+          explanation: "Perpetual content grab: they claim a permanent, worldwide, royalty-free right to reuse, alter, or sublicense anything you upload."
+        },
+        {
+          id: "ai-training-harvest",
+          category: "privacy",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(train(?:ing)?\s+(?:machine learning|artificial intelligence|ai|algorithms|models)|automated profiling)\b/gi,
+          explanation: "Your inputs, files, or behavioral data may be ingested to train AI models or build automated profiles."
+        },
+
+        // --- Liability & Rights Waivers ---
+        {
+          id: "forced-arbitration",
+          category: "waiver",
+          weight: 10,
+          severity: "Critical Risk",
+          regex: /\b(binding\s+(?:individual\s+)?arbitration|mandatory arbitration|waive.*right to a jury trial|waive.*trial by jury)\b/gi,
+          explanation: "Strips your right to sue in public court or have a jury trial; disputes must go through private arbitration."
+        },
+        {
+          id: "class-action-waiver",
+          category: "waiver",
+          weight: 10,
+          severity: "Critical Risk",
+          regex: /\b(class[- ]action waiver|waive.*participate in a class action|on an individual basis only and not as a plaintiff or class member)\b/gi,
+          explanation: "Class-action ban: prevents you from banding together with other harmed customers in a joint lawsuit."
+        },
+        {
+          id: "indemnification",
+          category: "waiver",
+          weight: 9,
+          severity: "High Risk",
+          regex: /\b(indemnify,?\s*defend,?\s*(?:and\s*)?hold harmless|agree to indemnify)\b/gi,
+          explanation: "One-sided indemnification: if the company gets sued over something related to your account, you have to pay their legal bills."
+        },
+        {
+          id: "as-is-no-liability",
+          category: "waiver",
+          weight: 7,
+          severity: "Moderate Risk",
+          regex: /\b(provided\s+["“']?as is["”']?\s+(?:and\s+["“']?as available["”']?)?|disclaim all warranties|not liable for any (?:indirect|incidental|consequential|punitive) damages|total liability shall not exceed)\b/gi,
+          explanation: "Near-total liability shield: even if their service fails, loses your data, or causes damages, they owe you almost nothing."
+        },
+        {
+          id: "moral-rights-waiver",
+          category: "waiver",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(waive(?:s)? all moral rights|work made for hire|irrevocably assign(?:s)? all right,?\s*title,?\s*and interest)\b/gi,
+          explanation: "Complete ownership surrender: you permanently give up authorship and moral rights over your creative or freelance work."
+        },
+
+        // --- Non-Refundable / Penalty Fees ---
+        {
+          id: "no-refunds",
+          category: "fees",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(strictly non-?refundable|all sales are final|no refunds or credits|under no circumstances will a refund)\b/gi,
+          explanation: "Zero-refund policy: once money leaves your account, you cannot get it back even if you cancel immediately."
+        },
+        {
+          id: "early-termination-fee",
+          category: "fees",
+          weight: 9,
+          severity: "High Risk",
+          regex: /\b(early termination fee|cancellation fee|liquidated damages|forfeit(?:ure of)? (?:your )?(?:deposit|security deposit|prize|balance))\b/gi,
+          explanation: "Exit penalty: ending the contract early triggers a financial penalty or forfeiture of your deposit/earnings."
+        },
+        {
+          id: "late-fee-interest",
+          category: "fees",
+          weight: 6,
+          severity: "Moderate Risk",
+          regex: /\b(late fee of|interest at (?:the rate of )?\d+(?:\.\d+)?%|administrative fee|collection costs and attorneys' fees)\b/gi,
+          explanation: "Aggressive late penalties: overdue balances accrue steep interest, admin charges, or debt-collection legal fees."
+        },
+
+        // --- Unilateral Changes ---
+        {
+          id: "modify-terms-anytime",
+          category: "unilateral",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(reserve(?:s)? the right to (?:modify|change|amend|update)\s+(?:these\s+)?(?:terms|agreement|rules|pricing)\s+at any time|without prior notice)\b/gi,
+          explanation: "Moving goalposts: they can rewrite the rules or raise prices whenever they want, often without notifying you directly."
+        },
+        {
+          id: "sole-discretion-termination",
+          category: "unilateral",
+          weight: 7,
+          severity: "Moderate Risk",
+          regex: /\b(in (?:our|its) sole (?:and absolute )?discretion|terminate or suspend your account at any time,?\s*for any reason or no reason)\b/gi,
+          explanation: "Arbitrary account termination: they can ban you or revoke access at any moment without giving a reason or warning."
+        },
+        {
+          id: "price-hike-unilateral",
+          category: "unilateral",
+          weight: 8,
+          severity: "High Risk",
+          regex: /\b(increase (?:our )?(?:fees|prices|subscription rates) at any time|continued use.*constitutes acceptance of the new (?:terms|prices))\b/gi,
+          explanation: "Silent price hikes: simply continuing to log in counts as agreeing to higher prices or worse terms."
+        }
+      ];
+
+      /* ==========================================================================
+         2. BUILT-IN SAMPLE PRESETS
+         ========================================================================== */
+      const SAMPLES = {
+        subscription: {
+          title: "Sneaky Subscription Terms",
+          text: `CLOUDSTREAM ULTRA — SUBSCRIPTION TERMS OF SERVICE
+
+1. Free Trial & Recurring Billing
+By starting your 7-day free trial, you authorize CloudStream to charge your payment method automatically. Your trial period will automatically convert into a paid annual plan ($149.99/year) unless you cancel before the trial ends. Thereafter, your subscription will automatically renew for successive 12-month periods unless you provide written notice at least 30 days prior to the renewal date.
+
+2. Fees & No Refunds
+All payments are strictly non-refundable, and we provide no refunds or credits for partially used billing periods. Canceling mid-cycle incurs an early termination fee of $45.00.
+
+3. Data Monetization & AI Training
+To keep prices competitive, CloudStream reserves the right to sell or monetize your personal data, viewing history, and device identifiers to third-party advertisers and data brokers. By uploading profile content, you grant us an irrevocable, perpetual, worldwide, royalty-free license to reproduce, modify, and use your content to train machine learning models.
+
+4. Unilateral Changes & Account Suspension
+We reserve the right to modify these terms and increase subscription rates at any time without prior notice. Your continued use of the service constitutes acceptance of the new terms. We may also terminate or suspend your account at any time, for any reason or no reason, in our sole discretion.
+
+5. Dispute Resolution
+Any dispute arising out of this agreement shall be resolved exclusively through binding individual arbitration. You hereby waive your right to a jury trial and agree to a strict class-action waiver, bringing claims on an individual basis only and not as a plaintiff or class member.`
+        },
+
+        freelance: {
+          title: "Freelance Contract",
+          text: `INDEPENDENT CONTRACTOR SERVICES AGREEMENT
+
+1. Intellectual Property & Work Product
+Contractor agrees that all deliverables created hereunder shall be deemed a work made for hire. To the extent any deliverable does not qualify, Contractor irrevocably assigns all right, title, and interest worldwide to Client and waives all moral rights therein, even prior to receipt of final payment.
+
+2. Payment Terms & Penalties
+Client shall pay undisputed invoices within Net 90 days. If Contractor terminates this agreement prior to project completion for any reason, Contractor shall pay Client liquidated damages equal to 50% of the total contract value and forfeit any unpaid balance.
+
+3. One-Sided Indemnification & Liability
+Contractor agrees to indemnify, defend, and hold harmless Client and its affiliates from any and all claims, damages, losses, and attorneys' fees arising out of Contractor's services. Client's total liability shall not exceed $100, and Client shall not be liable for any indirect, incidental, or consequential damages.
+
+4. Scope Modifications
+Client reserves the right to modify project specifications and deadlines at any time in its sole and absolute discretion without additional compensation. Disputes shall be settled via mandatory arbitration, and Contractor agrees to waive the right to a jury trial.`
+        },
+
+        contest: {
+          title: "Contest Rules",
+          text: `GLOBAL CREATORS DESIGN CHALLENGE — OFFICIAL RULES
+
+1. Grant of Rights
+By submitting an entry, each entrant grants Sponsor an irrevocable, perpetual, worldwide, royalty-free, sublicensable license to use, publish, adapt, sell, and commercialize the submission in any media now known or hereafter devised, whether or not the entrant wins a prize. Entrants further waive all moral rights in their entries.
+
+2. Personal Information & Marketing
+Sponsor may share personal information, portfolio links, and contact details with third-party partners for direct marketing purposes, and may sell personal data to affiliated sponsors.
+
+3. Cancellation & Disqualification
+Sponsor reserves the right to modify these rules or cancel the contest at any time without prior notice in its sole discretion. Any violation results in immediate forfeiture of your prize.
+
+4. Release of Liability
+Entrants agree to indemnify, defend, and hold harmless Sponsor from any liability or injury resulting from participation. The contest platform is provided "as is" without warranties, and entrants agree to binding arbitration and a class-action waiver.`
+        }
+      };
+
+      /* ==========================================================================
+         3. STATE & DOM REFERENCES
+         ========================================================================== */
+      const STORAGE_KEY = "fineprint_scanner_history_v1";
+      const THEME_KEY = "fineprint_scanner_theme_v1";
+
+      let currentReport = null;
+      let activeFilter = "all";
+
+      const el = {
+        policyInput: document.getElementById("policyInput"),
+        highlightedViewer: document.getElementById("highlightedViewer"),
+        tabEdit: document.getElementById("tabEdit"),
+        tabHighlight: document.getElementById("tabHighlight"),
+        scanNowBtn: document.getElementById("scanNowBtn"),
+        clearTextBtn: document.getElementById("clearTextBtn"),
+        wordCount: document.getElementById("wordCount"),
+        sentenceCount: document.getElementById("sentenceCount"),
+        readTime: document.getElementById("readTime"),
+        flagSummaryCount: document.getElementById("flagSummaryCount"),
+        gaugeCircle: document.getElementById("gaugeCircle"),
+        trustScoreVal: document.getElementById("trustScoreVal"),
+        verdictTitle: document.getElementById("verdictTitle"),
+        verdictDesc: document.getElementById("verdictDesc"),
+        readabilityBadge: document.getElementById("readabilityBadge"),
+        fkGradeDisplay: document.getElementById("fkGradeDisplay"),
+        readabilityDesc: document.getElementById("readabilityDesc"),
+        filterBar: document.getElementById("filterBar"),
+        findingsList: document.getElementById("findingsList"),
+        historyList: document.getElementById("historyList"),
+        clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+        copyMarkdownBtn: document.getElementById("copyMarkdownBtn"),
+        printReportBtn: document.getElementById("printReportBtn"),
+        themeToggleBtn: document.getElementById("themeToggleBtn"),
+        themeIcon: document.getElementById("themeIcon"),
+        toast: document.getElementById("toast")
+      };
+
+      /* ==========================================================================
+         4. READABILITY & NLP HELPER FUNCTIONS
+         ========================================================================== */
+      function countSyllables(word) {
+        word = word.toLowerCase().replace(/[^a-z]/g, "");
+        if (!word) return 0;
+        if (word.length <= 3) return 1;
+        word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
+        word = word.replace(/^y/, "");
+        const matches = word.match(/[aeiouy]{1,2}/g);
+        return matches ? matches.length : 1;
+      }
+
+      function computeReadability(text) {
+        const clean = text.trim();
+        if (!clean) {
+          return { words: 0, sentences: 0, syllables: 0, grade: 0, label: "Standard", desc: "Paste text to calculate reading complexity." };
+        }
+
+        const wordTokens = clean.match(/\b[a-zA-Z0-9'-]+\b/g) || [];
+        const words = wordTokens.length;
+        const sentenceTokens = clean.split(/[.!?]+(?:\s|$)/).filter(s => s.trim().length > 0);
+        const sentences = Math.max(1, sentenceTokens.length);
+
+        let syllables = 0;
+        for (let i = 0; i < wordTokens.length; i++) {
+          syllables += countSyllables(wordTokens[i]);
+        }
+
+        if (words === 0) {
+          return { words: 0, sentences: 0, syllables: 0, grade: 0, label: "Standard", desc: "No readable words found." };
+        }
+
+        // Flesch-Kincaid Grade Level Formula
+        const rawGrade = 0.39 * (words / sentences) + 11.8 * (syllables / words) - 15.59;
+        const grade = Math.max(1, Math.min(22, Number(rawGrade.toFixed(1))));
+
+        let label = "Plain English";
+        let desc = "Easy to understand for everyday readers.";
+
+        if (grade >= 16) {
+          label = "Dense Legalese";
+          desc = `Post-graduate level (Grade ${grade}). Heavy jargon makes traps hard to spot.`;
+        } else if (grade >= 13) {
+          label = "Academic / Legal";
+          desc = `College level (Grade ${grade}). Complex sentence structures require careful reading.`;
+        } else if (grade >= 10) {
+          label = "Moderate Complexity";
+          desc = `High-school level (Grade ${grade}). Standard policy phrasing with some formal terms.`;
+        } else {
+          label = "Accessible";
+          desc = `Grade ${grade} reading level. Clear, direct language.`;
+        }
+
+        return { words, sentences, syllables, grade, label, desc };
+      }
+
+      function extractContainingSentence(text, matchStart, matchEnd) {
+        // Find sentence boundaries around the match
+        let start = matchStart;
+        while (start > 0 && !/[.!?\n]/.test(text[start - 1])) {
+          start--;
+        }
+        let end = matchEnd;
+        while (end < text.length && !/[.!?\n]/.test(text[end])) {
+          end++;
+        }
+        if (end < text.length && /[.!?]/.test(text[end])) {
+          end++;
+        }
+        return text.slice(start, end).trim().replace(/\s+/g, " ");
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      /* ==========================================================================
+         5. CORE RED-FLAG DETECTION ENGINE
+         ========================================================================== */
+      function analyzeDocument(text, customTitle = null) {
+        const trimmed = text.trim();
+        const readability = computeReadability(trimmed);
+
+        if (!trimmed) {
+          return {
+            title: "Empty Document",
+            timestamp: Date.now(),
+            text: "",
+            readability,
+            score: 100,
+            verdict: "Ready to Scan",
+            verdictDesc: "Paste text or choose a sample preset to evaluate hidden contractual risks.",
+            findings: [],
+            spans: [],
+            categoryCounts: { billing: 0, privacy: 0, waiver: 0, fees: 0, unilateral: 0 }
+          };
+        }
+
+        const rawMatches = [];
+
+        RULES.forEach(rule => {
+          rule.regex.lastIndex = 0;
+          let match;
+          while ((match = rule.regex.exec(trimmed)) !== null) {
+            rawMatches.push({
+              ruleId: rule.id,
+              category: rule.category,
+              weight: rule.weight,
+              severity: rule.severity,
+              explanation: rule.explanation,
+              matchedText: match[0],
+              start: match.index,
+              end: match.index + match[0].length
+            });
+            if (match[0].length === 0) {
+              rule.regex.lastIndex++;
+            }
+          }
+        });
+
+        // Sort by start index, then longest match first to resolve overlaps cleanly
+        rawMatches.sort((a, b) => (a.start - b.start) || ((b.end - b.start) - (a.end - a.start)));
+
+        const resolvedSpans = [];
+        let lastEnd = -1;
+
+        rawMatches.forEach((m, idx) => {
+          if (m.start >= lastEnd) {
+            const flagId = `flag-${idx}`;
+            const sentence = extractContainingSentence(trimmed, m.start, m.end);
+            resolvedSpans.push({
+              ...m,
+              flagId,
+              sentence
+            });
+            lastEnd = m.end;
+          }
+        });
+
+        // Calculate Weighted Heuristic Trust Score (0 - 100)
+        // Diminishing penalty per repeated rule so long docs don't instantly hit 0 unfairly,
+        // while high-severity distinct traps penalize heavily.
+        const ruleHitCounts = {};
+        let totalPenalty = 0;
+
+        resolvedSpans.forEach(span => {
+          const count = (ruleHitCounts[span.ruleId] || 0) + 1;
+          ruleHitCounts[span.ruleId] = count;
+          const multiplier = count === 1 ? 1.0 : 0.45;
+          totalPenalty += span.weight * multiplier;
+        });
+
+        // Small penalty if readability is extreme legalese (Grade > 15) and flags exist
+        if (readability.grade > 15 && resolvedSpans.length > 0) {
+          totalPenalty += Math.min(6, (readability.grade - 15) * 1.5);
+        }
+
+        const score = Math.max(0, Math.min(100, Math.round(100 - totalPenalty)));
+
+        let verdict = "Low Risk / Fair Terms";
+        let verdictDesc = "No major predatory clauses detected. Always review standard obligations before signing.";
+
+        if (score < 40) {
+          verdict = "High Risk — Proceed with Caution";
+          verdictDesc = "Multiple severe consumer traps found (e.g., rights waivers, auto-billing, or data selling).";
+        } else if (score < 70) {
+          verdict = "Moderate Risk — Notable Traps";
+          verdictDesc = "Contains several one-sided clauses that restrict refunds, privacy, or dispute rights.";
+        } else if (resolvedSpans.length > 0) {
+          verdict = "Mostly Fair — Minor Caveats";
+          verdictDesc = "Generally balanced language, with a few standard caveats highlighted below.";
+        }
+
+        const categoryCounts = { billing: 0, privacy: 0, waiver: 0, fees: 0, unilateral: 0 };
+        resolvedSpans.forEach(s => {
+          if (categoryCounts[s.category] !== undefined) {
+            categoryCounts[s.category]++;
+          }
+        });
+
+        const firstLine = trimmed.split("\n")[0].trim().slice(0, 46);
+        const title = customTitle || (firstLine.length > 4 ? firstLine : "Custom Policy Scan");
+
+        return {
+          title,
+          timestamp: Date.now(),
+          text: trimmed,
+          readability,
+          score,
+          verdict,
+          verdictDesc,
+          findings: resolvedSpans,
+          spans: resolvedSpans,
+          categoryCounts
+        };
+      }
+
+      /* ==========================================================================
+         6. RENDERING UI & INLINE HIGHLIGHTS
+         ========================================================================== */
+      function buildHighlightedHTML(text, spans) {
+        if (!text) return '<span style="color:var(--text-muted)">Nothing to highlight yet.</span>';
+        if (!spans || spans.length === 0) return escapeHtml(text);
+
+        let html = "";
+        let cursor = 0;
+
+        spans.forEach(span => {
+          if (span.start > cursor) {
+            html += escapeHtml(text.slice(cursor, span.start));
+          }
+          const segment = escapeHtml(text.slice(span.start, span.end));
+          html += `<mark class="rf-mark cat-${span.category}" data-flag-id="${span.flagId}" title="${escapeHtml(CATEGORIES[span.category].label)}: Click to inspect">${segment}</mark>`;
+          cursor = span.end;
+        });
+
+        if (cursor < text.length) {
+          html += escapeHtml(text.slice(cursor));
+        }
+
+        return html;
+      }
+
+      function updateCountersOnly(text) {
+        const stats = computeReadability(text);
+        el.wordCount.textContent = stats.words.toLocaleString();
+        el.sentenceCount.textContent = stats.sentences.toLocaleString();
+        const mins = Math.max(1, Math.ceil(stats.words / 225));
+        el.readTime.textContent = stats.words === 0 ? "0 min" : `${mins} min`;
+      }
+
+      function renderReport(report, switchToHighlightView = false) {
+        currentReport = report;
+        updateCountersOnly(report.text);
+
+        // Update Gauge
+        const circumference = 226.2; // 2 * PI * 36
+        const offset = circumference - (report.score / 100) * circumference;
+        el.gaugeCircle.style.strokeDashoffset = offset;
+
+        let gaugeColor = "var(--score-good)";
+        if (report.score < 40) gaugeColor = "var(--score-bad)";
+        else if (report.score < 70) gaugeColor = "var(--score-warn)";
+        el.gaugeCircle.style.stroke = gaugeColor;
+
+        el.trustScoreVal.textContent = report.score;
+        el.verdictTitle.textContent = report.verdict;
+        el.verdictDesc.textContent = report.verdictDesc;
+
+        // Update Readability
+        el.readabilityBadge.textContent = report.readability.label;
+        el.fkGradeDisplay.textContent = report.readability.words > 0 ? `Grade ${report.readability.grade}` : "Grade —";
+        el.readabilityDesc.textContent = report.readability.desc;
+
+        // Update Flag Counts
+        const totalFlags = report.findings.length;
+        el.flagSummaryCount.textContent = `${totalFlags} Red Flag${totalFlags === 1 ? "" : "s"} Detected`;
+        document.getElementById("count-all").textContent = totalFlags;
+        Object.keys(report.categoryCounts).forEach(cat => {
+          const badge = document.getElementById(`count-${cat}`);
+          if (badge) badge.textContent = report.categoryCounts[cat];
+        });
+
+        // Render Inline Highlighted Text
+        el.highlightedViewer.innerHTML = buildHighlightedHTML(report.text, report.spans);
+
+        if (switchToHighlightView && report.text.length > 0) {
+          setEditorTab("highlight");
+        }
+
+        renderFindingsList();
+      }
+
+      function renderFindingsList() {
+        if (!currentReport || currentReport.findings.length === 0) {
+          el.findingsList.innerHTML = `
+            <div class="empty-state">
+              <h4>${currentReport && currentReport.text ? "Clean Scan — No Red Flags Triggered" : "No Clauses Analyzed Yet"}</h4>
+              <p>${currentReport && currentReport.text
+                ? "Our pattern dictionary did not detect hidden auto-renewals, forced arbitration, or penalty traps in this text."
+                : "Click one of the sample buttons on the left or paste your own contract text to begin."}</p>
+            </div>
+          `;
+          return;
+        }
+
+        const filtered = activeFilter === "all"
+          ? currentReport.findings
+          : currentReport.findings.filter(f => f.category === activeFilter);
+
+        if (filtered.length === 0) {
+          el.findingsList.innerHTML = `
+            <div class="empty-state">
+              <h4>No Flags in This Category</h4>
+              <p>Switch to "All Flags" to inspect the ${currentReport.findings.length} detected clause(s) in other categories.</p>
+            </div>
+          `;
+          return;
+        }
+
+        el.findingsList.innerHTML = filtered.map(item => {
+          const catMeta = CATEGORIES[item.category];
+          return `
+            <article class="finding-card cat-${item.category}" data-target-flag="${item.flagId}" tabindex="0">
+              <div class="finding-header">
+                <span class="finding-cat-tag">${escapeHtml(catMeta.label)}</span>
+                <span class="severity-pill">${escapeHtml(item.severity)} (&minus;${item.weight} pts)</span>
+              </div>
+              <div class="finding-plain">${escapeHtml(item.explanation)}</div>
+              <div class="finding-quote">“${escapeHtml(item.sentence)}”</div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function setEditorTab(mode) {
+        if (mode === "highlight") {
+          el.tabHighlight.classList.add("active");
+          el.tabHighlight.setAttribute("aria-selected", "true");
+          el.tabEdit.classList.remove("active");
+          el.tabEdit.setAttribute("aria-selected", "false");
+          el.policyInput.classList.add("hidden");
+          el.highlightedViewer.classList.add("active");
+        } else {
+          el.tabEdit.classList.add("active");
+          el.tabEdit.setAttribute("aria-selected", "true");
+          el.tabHighlight.classList.remove("active");
+          el.tabHighlight.setAttribute("aria-selected", "false");
+          el.highlightedViewer.classList.remove("active");
+          el.policyInput.classList.remove("hidden");
+        }
+      }
+
+      function focusFlagInDocument(flagId) {
+        setEditorTab("highlight");
+        const mark = el.highlightedViewer.querySelector(`mark[data-flag-id="${flagId}"]`);
+        if (mark) {
+          el.highlightedViewer.querySelectorAll(".active-pulse").forEach(m => m.classList.remove("active-pulse"));
+          mark.classList.add("active-pulse");
+          mark.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      /* ==========================================================================
+         7. LOCALSTORAGE SCAN HISTORY
+         ========================================================================== */
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveToHistory(report) {
+        if (!report.text || report.text.length < 20) return;
+        const history = loadHistory();
+        const snippet = report.text.slice(0, 120);
+
+        // Deduplicate identical consecutive scans
+        const filtered = history.filter(item => item.snippet !== snippet);
+        filtered.unshift({
+          id: Date.now(),
+          title: report.title,
+          score: report.score,
+          flagCount: report.findings.length,
+          grade: report.readability.grade,
+          snippet,
+          fullText: report.text
+        });
+
+        const trimmedHistory = filtered.slice(0, 6);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmedHistory));
+        } catch (e) {
+          // Ignore quota errors
+        }
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const history = loadHistory();
+        if (history.length === 0) {
+          el.historyList.innerHTML = `<span style="font-size:0.76rem; color:var(--text-muted);">No saved scans yet.</span>`;
+          return;
+        }
+
+        el.historyList.innerHTML = history.map(item => {
+          let bg = "#10b981";
+          if (item.score < 40) bg = "#ef4444";
+          else if (item.score < 70) bg = "#f59e0b";
+
+          return `
+            <div class="history-item" data-history-id="${item.id}" title="Click to reload this scan">
+              <span class="history-score" style="background:${bg}">${item.score}</span>
+              <span><strong>${escapeHtml(item.title)}</strong> (${item.flagCount} flags)</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      /* ==========================================================================
+         8. MARKDOWN REPORT GENERATOR & TOAST
+         ========================================================================== */
+      function generateMarkdownReport(report) {
+        if (!report || !report.text) return "";
+        const lines = [
+          `# FinePrint Red-Flag Audit Report`,
+          `- **Document:** ${report.title}`,
+          `- **Consumer Trust Score:** ${report.score}/100 (${report.verdict})`,
+          `- **Readability:** Flesch-Kincaid Grade ${report.readability.grade} (${report.readability.label})`,
+          `- **Total Red Flags Detected:** ${report.findings.length}`,
+          ``,
+          `## Detected Clauses & Plain-English Breakdown`
+        ];
+
+        if (report.findings.length === 0) {
+          lines.push(`No high-risk clauses matched our deterministic ruleset.`);
+        } else {
+          report.findings.forEach((f, i) => {
+            lines.push(`### ${i + 1}. [${CATEGORIES[f.category].label}] — ${f.severity}`);
+            lines.push(`- **Why it matters:** ${f.explanation}`);
+            lines.push(`- **Flagged excerpt:** "${f.sentence}"`);
+            lines.push(``);
+          });
+        }
+
+        return lines.join("\n");
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        el.toast.textContent = message;
+        el.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove("show");
+        }, 2600);
+      }
+
+      /* ==========================================================================
+         9. THEME MANAGEMENT & EVENT LISTENERS
+         ========================================================================== */
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        el.themeIcon.textContent = theme === "dark" ? "☀️" : "🌙";
+        try {
+          localStorage.setItem(THEME_KEY, theme);
+        } catch (e) {}
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(THEME_KEY);
+        } catch (e) {}
+        if (saved) {
+          applyTheme(saved);
+        } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          applyTheme("dark");
+        }
+      }
+
+      // Sample Presets
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-sample");
+          const sample = SAMPLES[key];
+          if (!sample) return;
+          el.policyInput.value = sample.text;
+          activeFilter = "all";
+          updateFilterChips();
+          const report = analyzeDocument(sample.text, sample.title);
+          renderReport(report, true);
+          saveToHistory(report);
+          showToast(`Loaded & scanned "${sample.title}"`);
+        });
+      });
+
+      // Scan Button
+      el.scanNowBtn.addEventListener("click", () => {
+        const text = el.policyInput.value;
+        if (!text.trim()) {
+          showToast("Paste some contract or policy text first.");
+          el.policyInput.focus();
+          return;
+        }
+        const report = analyzeDocument(text);
+        renderReport(report, true);
+        saveToHistory(report);
+        showToast(`Audit complete: ${report.findings.length} red flag(s) found.`);
+      });
+
+      // Live word counter while typing + debounced live analysis
+      let debounceTimer = null;
+      el.policyInput.addEventListener("input", () => {
+        const val = el.policyInput.value;
+        updateCountersOnly(val);
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          const report = analyzeDocument(val);
+          renderReport(report, false);
+        }, 350);
+      });
+
+      // Clear Text
+      el.clearTextBtn.addEventListener("click", () => {
+        el.policyInput.value = "";
+        setEditorTab("edit");
+        const report = analyzeDocument("");
+        renderReport(report, false);
+        el.policyInput.focus();
+      });
+
+      // View Tabs
+      el.tabEdit.addEventListener("click", () => setEditorTab("edit"));
+      el.tabHighlight.addEventListener("click", () => {
+        if (el.policyInput.value.trim() && (!currentReport || currentReport.text !== el.policyInput.value.trim())) {
+          const report = analyzeDocument(el.policyInput.value);
+          renderReport(report, false);
+        }
+        setEditorTab("highlight");
+      });
+
+      // Category Filters
+      function updateFilterChips() {
+        document.querySelectorAll(".cat-chip").forEach(chip => {
+          chip.classList.toggle("active", chip.getAttribute("data-filter") === activeFilter);
+        });
+      }
+
+      el.filterBar.addEventListener("click", e => {
+        const chip = e.target.closest(".cat-chip");
+        if (!chip) return;
+        activeFilter = chip.getAttribute("data-filter");
+        updateFilterChips();
+        renderFindingsList();
+      });
+
+      // Click Finding Card -> Scroll to Highlighted Clause
+      el.findingsList.addEventListener("click", e => {
+        const card = e.target.closest(".finding-card");
+        if (!card) return;
+        const flagId = card.getAttribute("data-target-flag");
+        focusFlagInDocument(flagId);
+      });
+
+      // Click Inline Highlight -> Scroll to Finding Card
+      el.highlightedViewer.addEventListener("click", e => {
+        const mark = e.target.closest("mark.rf-mark");
+        if (!mark) return;
+        const flagId = mark.getAttribute("data-flag-id");
+        activeFilter = "all";
+        updateFilterChips();
+        renderFindingsList();
+        const card = el.findingsList.querySelector(`[data-target-flag="${flagId}"]`);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          card.style.outline = "2px solid var(--accent)";
+          setTimeout(() => { card.style.outline = ""; }, 1400);
+        }
+      });
+
+      // History Reload & Clear
+      el.historyList.addEventListener("click", e => {
+        const itemEl = e.target.closest(".history-item");
+        if (!itemEl) return;
+        const id = Number(itemEl.getAttribute("data-history-id"));
+        const match = loadHistory().find(h => h.id === id);
+        if (match) {
+          el.policyInput.value = match.fullText;
+          activeFilter = "all";
+          updateFilterChips();
+          const report = analyzeDocument(match.fullText, match.title);
+          renderReport(report, true);
+          showToast(`Restored "${match.title}"`);
+        }
+      });
+
+      el.clearHistoryBtn.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        renderHistory();
+        showToast("Scan history cleared.");
+      });
+
+      // Export Markdown
+      el.copyMarkdownBtn.addEventListener("click", async () => {
+        if (!currentReport || !currentReport.text) {
+          showToast("Scan a document before copying the report.");
+          return;
+        }
+        const md = generateMarkdownReport(currentReport);
+        try {
+          await navigator.clipboard.writeText(md);
+          showToast("Markdown audit report copied to clipboard!");
+        } catch (err) {
+          // Fallback textarea copy
+          const temp = document.createElement("textarea");
+          temp.value = md;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+          showToast("Markdown audit report copied!");
+        }
+      });
+
+      // Print / Save PDF
+      el.printReportBtn.addEventListener("click", () => {
+        if (!currentReport || !currentReport.text) {
+          showToast("Scan a document before printing.");
+          return;
+        }
+        setEditorTab("highlight");
+        window.print();
+      });
+
+      // Theme Toggle
+      el.themeToggleBtn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+
+      // Initialize App
+      initTheme();
+      renderHistory();
+      renderReport(analyzeDocument(""), false);
+    })();
+  </script>
+</body>
+</html>
