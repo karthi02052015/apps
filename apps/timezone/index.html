@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimeZone Overlap &amp; No-Math Event Linker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.12);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.24);
+      --green-border: rgba(16, 185, 129, 0.55);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.24);
+      --amber-border: rgba(245, 158, 11, 0.55);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.22);
+      --red-border: rgba(239, 68, 68, 0.5);
+      --scrubber: #2563eb;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+      --green: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.26);
+      --green-border: rgba(52, 211, 153, 0.55);
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.26);
+      --amber-border: rgba(251, 191, 36, 0.55);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.26);
+      --red-border: rgba(248, 113, 113, 0.55);
+      --scrubber: #60a5fa;
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+      padding-bottom: 3rem;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    /* Recipient Banner */
+    .recipient-banner {
+      display: none;
+      background: linear-gradient(135deg, var(--primary), #4f46e5);
+      color: #ffffff;
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow);
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .recipient-banner.visible {
+      display: flex;
+    }
+
+    .recipient-banner h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .recipient-banner p {
+      font-size: 0.92rem;
+      opacity: 0.95;
+    }
+
+    .recipient-banner .dismiss-btn {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .recipient-banner .dismiss-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons & Inputs */
+    button, input, select {
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.95rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-accent:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Controls Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem;
+      box-shadow: var(--shadow);
+      margin-bottom: 1.25rem;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (min-width: 768px) {
+      .controls-grid {
+        grid-template-columns: 1.4fr 1fr 1.4fr;
+        align-items: end;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: relative;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .input {
+      width: 100%;
+      padding: 0.58rem 0.8rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Search Dropdown */
+    .search-results {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+      max-height: 270px;
+      overflow-y: auto;
+      z-index: 50;
+      display: none;
+    }
+
+    .search-results.open {
+      display: block;
+    }
+
+    .search-item {
+      padding: 0.6rem 0.85rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      gap: 0.5rem;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover, .search-item.active {
+      background: var(--primary-soft);
+    }
+
+    .search-item-main {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .search-item-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .search-item-time {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* Action Bar & Legend */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+    }
+
+    .swatch.green { background: var(--green-bg); border-color: var(--green-border); }
+    .swatch.amber { background: var(--amber-bg); border-color: var(--amber-border); }
+    .swatch.red { background: var(--red-bg); border-color: var(--red-border); }
+    .swatch.fair { background: var(--primary-soft); border: 1.5px dashed var(--primary); }
+
+    .toolbar-buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Timeline Workspace */
+    .timeline-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .timeline-header-bar {
+      padding: 0.85rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+    }
+
+    .selected-time-readout {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge.good {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .timeline-scroll {
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .timeline-inner {
+      min-width: 780px;
+      position: relative;
+    }
+
+    /* Row Layout */
+    .tz-row {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      border-bottom: 1px solid var(--border);
+      align-items: stretch;
+    }
+
+    .tz-row:last-child {
+      border-bottom: none;
+    }
+
+    .tz-meta {
+      padding: 0.75rem 0.9rem;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--surface);
+      position: sticky;
+      left: 0;
+      z-index: 5;
+    }
+
+    .tz-top-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    .tz-city {
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tz-remove {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .tz-remove:hover {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .tz-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-top: 0.15rem;
+    }
+
+    .tz-local-val {
+      margin-top: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.3rem;
+    }
+
+    .status-pill {
+      font-family: var(--font-sans);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .status-pill.work { background: var(--green-bg); color: var(--green); }
+    .status-pill.shoulder { background: var(--amber-bg); color: var(--amber); }
+    .status-pill.sleep { background: var(--red-bg); color: var(--red); }
+
+    /* 24-Hour Track */
+    .hours-track {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+      position: relative;
+      user-select: none;
+      cursor: ew-resize;
+    }
+
+    .hour-cell {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.45rem 0.1rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      position: relative;
+      transition: filter 0.1s ease;
+    }
+
+    .hour-cell:last-child {
+      border-right: none;
+    }
+
+    .hour-cell.work {
+      background: var(--green-bg);
+    }
+
+    .hour-cell.shoulder {
+      background: var(--amber-bg);
+    }
+
+    .hour-cell.sleep {
+      background: var(--red-bg);
+    }
+
+    .hour-cell.fair-overlap {
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    .hour-cell.fair-overlap::after {
+      content: "★";
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 0.58rem;
+      color: var(--primary);
+    }
+
+    .hour-num {
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+
+    .hour-ampm {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+    }
+
+    .day-tag {
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--surface);
+      padding: 0 3px;
+      border-radius: 3px;
+      margin-top: 1px;
+    }
+
+    /* Reference Axis Header */
+    .axis-row {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .axis-label {
+      padding: 0.45rem 0.9rem;
+      font-weight: 700;
+      border-right: 1px solid var(--border);
+      position: sticky;
+      left: 0;
+      background: var(--surface-alt);
+      z-index: 5;
+    }
+
+    .axis-cells {
+      display: grid;
+      grid-template-columns: repeat(24, 1fr);
+    }
+
+    .axis-cell {
+      text-align: center;
+      padding: 0.45rem 0;
+      border-right: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+    }
+
+    /* Draggable Scrubber Overlay */
+    .scrubber-layer {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 230px;
+      right: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .scrubber-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--scrubber);
+      transform: translateX(-50%);
+      pointer-events: auto;
+      cursor: ew-resize;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.55);
+    }
+
+    .scrubber-handle {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--scrubber);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      user-select: none;
+    }
+
+    /* Fair Overlap Suggestions Strip */
+    .suggestions-panel {
+      display: none;
+      padding: 0.85rem 1.1rem;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      gap: 0.65rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .suggestions-panel.visible {
+      display: flex;
+    }
+
+    .suggestions-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .slot-chip {
+      padding: 0.35rem 0.7rem;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .slot-chip:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Footer / Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0.7rem 1.1rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    [data-theme="dark"] .toast {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      padding: 2.5rem 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Recipient Banner (shown when opened via a shared hash link) -->
+    <div id="recipientBanner" class="recipient-banner" role="region" aria-label="Shared Event Details">
+      <div>
+        <h2 id="bannerTitle">Shared Event</h2>
+        <p id="bannerDetails"></p>
+      </div>
+      <button type="button" class="dismiss-btn" id="dismissBannerBtn">Dismiss</button>
+    </div>
+
+    <!-- App Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">TZ</div>
+        <div>
+          <h1>TimeZone Overlap &amp; No-Math Event Linker</h1>
+          <p>DST-accurate visual scheduler with zero-backend shareable links</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="themeToggleBtn" aria-label="Toggle dark or light mode">
+          <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Event & City Controls -->
+    <section class="card" aria-label="Event configuration">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="eventTitleInput">Event Title</label>
+          <input
+            type="text"
+            id="eventTitleInput"
+            class="input"
+            placeholder="e.g., Global Sprint Sync, Raid Night, Family Call"
+            maxlength="100"
+          />
+        </div>
+
+        <div class="field">
+          <label for="eventDateInput">Meeting Date (Reference)</label>
+          <input type="date" id="eventDateInput" class="input" />
+        </div>
+
+        <div class="field">
+          <label for="citySearchInput">Add City or IANA Time Zone</label>
+          <input
+            type="text"
+            id="citySearchInput"
+            class="input"
+            placeholder="Search Tokyo, London, New York, IST, UTC..."
+            autocomplete="off"
+          />
+          <div id="searchResults" class="search-results" role="listbox"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legend & Primary Actions -->
+    <div class="toolbar">
+      <div class="legend" aria-label="Time zone color legend">
+        <span class="legend-item"><span class="swatch green"></span> Waking/Work (8 AM–8 PM)</span>
+        <span class="legend-item"><span class="swatch amber"></span> Shoulder (7 AM, 8–11 PM)</span>
+        <span class="legend-item"><span class="swatch red"></span> Sleeping (11 PM–7 AM)</span>
+        <span class="legend-item"><span class="swatch fair"></span> Best Overlap</span>
+      </div>
+
+      <div class="toolbar-buttons">
+        <button type="button" class="btn btn-accent" id="findOverlapBtn">✨ Find Fair Overlap</button>
+        <button type="button" class="btn btn-primary" id="copyLinkBtn">🔗 Copy Smart Link</button>
+        <button type="button" class="btn" id="downloadIcsBtn">📅 Download .ics</button>
+      </div>
+    </div>
+
+    <!-- Interactive 24-Hour Visual Overlap Grid -->
+    <section class="card timeline-card" aria-label="24-Hour Visual Overlap Grid">
+      <div class="timeline-header-bar">
+        <div class="selected-time-readout">
+          <span>Selected Moment:</span>
+          <span id="readoutPrimaryTime">—</span>
+          <span id="awakeSummaryBadge" class="badge good">0 / 0 Awake</span>
+        </div>
+        <div style="font-size: 0.78rem; color: var(--text-muted);">
+          Drag the blue scrubber or click any hour block
+        </div>
+      </div>
+
+      <div class="timeline-scroll" id="timelineScroll">
+        <div class="timeline-inner" id="timelineInner">
+          <div class="axis-row">
+            <div class="axis-label" id="axisAnchorLabel">Reference Timeline (24h)</div>
+            <div class="axis-cells" id="axisCells"></div>
+          </div>
+
+          <div id="rowsContainer"></div>
+
+          <div class="scrubber-layer" id="scrubberLayer">
+            <div class="scrubber-line" id="scrubberLine" role="slider" tabindex="0" aria-label="Meeting time scrubber" aria-valuemin="0" aria-valuemax="1425" aria-valuenow="540">
+              <div class="scrubber-handle" id="scrubberHandle">09:00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="suggestionsPanel" class="suggestions-panel">
+        <span class="suggestions-title">Best Overlap Windows:</span>
+        <div id="suggestionsList" style="display:flex; gap:0.45rem; flex-wrap:wrap;"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Curated popular city aliases mapped to canonical IANA time zones
+      const MAJOR_CITIES = [
+        { city: "New York", region: "USA (Eastern)", tz: "America/New_York" },
+        { city: "Los Angeles", region: "USA (Pacific)", tz: "America/Los_Angeles" },
+        { city: "Chicago", region: "USA (Central)", tz: "America/Chicago" },
+        { city: "Denver", region: "USA (Mountain)", tz: "America/Denver" },
+        { city: "Phoenix", region: "USA (Arizona)", tz: "America/Phoenix" },
+        { city: "Anchorage", region: "USA (Alaska)", tz: "America/Anchorage" },
+        { city: "Honolulu", region: "USA (Hawaii)", tz: "Pacific/Honolulu" },
+        { city: "Toronto", region: "Canada", tz: "America/Toronto" },
+        { city: "Vancouver", region: "Canada", tz: "America/Vancouver" },
+        { city: "Mexico City", region: "Mexico", tz: "America/Mexico_City" },
+        { city: "São Paulo", region: "Brazil", tz: "America/Sao_Paulo" },
+        { city: "Buenos Aires", region: "Argentina", tz: "America/Argentina/Buenos_Aires" },
+        { city: "Santiago", region: "Chile", tz: "America/Santiago" },
+        { city: "Bogotá", region: "Colombia", tz: "America/Bogota" },
+        { city: "Lima", region: "Peru", tz: "America/Lima" },
+        { city: "London", region: "United Kingdom", tz: "Europe/London" },
+        { city: "Dublin", region: "Ireland", tz: "Europe/Dublin" },
+        { city: "Lisbon", region: "Portugal", tz: "Europe/Lisbon" },
+        { city: "Paris", region: "France", tz: "Europe/Paris" },
+        { city: "Berlin", region: "Germany", tz: "Europe/Berlin" },
+        { city: "Amsterdam", region: "Netherlands", tz: "Europe/Amsterdam" },
+        { city: "Madrid", region: "Spain", tz: "Europe/Madrid" },
+        { city: "Rome", region: "Italy", tz: "Europe/Rome" },
+        { city: "Zurich", region: "Switzerland", tz: "Europe/Zurich" },
+        { city: "Stockholm", region: "Sweden", tz: "Europe/Stockholm" },
+        { city: "Warsaw", region: "Poland", tz: "Europe/Warsaw" },
+        { city: "Athens", region: "Greece", tz: "Europe/Athens" },
+        { city: "Istanbul", region: "Turkey", tz: "Europe/Istanbul" },
+        { city: "Cairo", region: "Egypt", tz: "Africa/Cairo" },
+        { city: "Johannesburg", region: "South Africa", tz: "Africa/Johannesburg" },
+        { city: "Lagos", region: "Nigeria", tz: "Africa/Lagos" },
+        { city: "Nairobi", region: "Kenya", tz: "Africa/Nairobi" },
+        { city: "Dubai", region: "UAE", tz: "Asia/Dubai" },
+        { city: "Riyadh", region: "Saudi Arabia", tz: "Asia/Riyadh" },
+        { city: "Tehran", region: "Iran", tz: "Asia/Tehran" },
+        { city: "Mumbai / New Delhi", region: "India (IST)", tz: "Asia/Kolkata" },
+        { city: "Bengaluru / Hyderabad", region: "India (IST)", tz: "Asia/Kolkata" },
+        { city: "Karachi", region: "Pakistan", tz: "Asia/Karachi" },
+        { city: "Dhaka", region: "Bangladesh", tz: "Asia/Dhaka" },
+        { city: "Kathmandu", region: "Nepal", tz: "Asia/Kathmandu" },
+        { city: "Bangkok", region: "Thailand", tz: "Asia/Bangkok" },
+        { city: "Jakarta", region: "Indonesia", tz: "Asia/Jakarta" },
+        { city: "Singapore", region: "Singapore", tz: "Asia/Singapore" },
+        { city: "Kuala Lumpur", region: "Malaysia", tz: "Asia/Kuala_Lumpur" },
+        { city: "Manila", region: "Philippines", tz: "Asia/Manila" },
+        { city: "Hong Kong", region: "China SAR", tz: "Asia/Hong_Kong" },
+        { city: "Shanghai / Beijing", region: "China", tz: "Asia/Shanghai" },
+        { city: "Taipei", region: "Taiwan", tz: "Asia/Taipei" },
+        { city: "Seoul", region: "South Korea", tz: "Asia/Seoul" },
+        { city: "Tokyo", region: "Japan", tz: "Asia/Tokyo" },
+        { city: "Perth", region: "Australia", tz: "Australia/Perth" },
+        { city: "Adelaide", region: "Australia", tz: "Australia/Adelaide" },
+        { city: "Sydney", region: "Australia", tz: "Australia/Sydney" },
+        { city: "Melbourne", region: "Australia", tz: "Australia/Melbourne" },
+        { city: "Brisbane", region: "Australia", tz: "Australia/Brisbane" },
+        { city: "Auckland", region: "New Zealand", tz: "Pacific/Auckland" },
+        { city: "UTC / GMT", region: "Coordinated Universal Time", tz: "UTC" }
+      ];
+
+      // Build complete searchable catalog using Intl.supportedValuesOf('timeZone')
+      const ALL_IANA_ZONES = (typeof Intl.supportedValuesOf === "function")
+        ? Intl.supportedValuesOf("timeZone")
+        : Array.from(new Set(MAJOR_CITIES.map(c => c.tz)));
+
+      const SEARCH_CATALOG = (() => {
+        const list = [];
+        const seenPairs = new Set();
+
+        for (const item of MAJOR_CITIES) {
+          if (isValidTimeZone(item.tz)) {
+            const key = `${item.city}|${item.tz}`;
+            seenPairs.add(key);
+            list.push({
+              label: item.city,
+              sub: `${item.region} • ${item.tz}`,
+              tz: item.tz
+            });
+          }
+        }
+
+        for (const tz of ALL_IANA_ZONES) {
+          const parts = tz.split("/");
+          const cityRaw = parts[parts.length - 1].replace(/_/g, " ");
+          const regionRaw = parts.length > 1 ? parts.slice(0, -1).join("/").replace(/_/g, " ") : "Standard";
+          const key = `${cityRaw}|${tz}`;
+          if (!seenPairs.has(key)) {
+            seenPairs.add(key);
+            list.push({
+              label: cityRaw,
+              sub: `${regionRaw} • ${tz}`,
+              tz: tz
+            });
+          }
+        }
+        return list;
+      })();
+
+      // Application State
+      const userLocalTz = detectLocalTimeZone();
+      const state = {
+        title: "Team Sync",
+        // Anchor date in YYYY-MM-DD (interpreted in the first/anchor city's local midnight)
+        dateStr: getTodayDateStr(userLocalTz),
+        // Offset in minutes from 00:00 of the anchor city's selected date (0 to 1425 in 15-min steps)
+        offsetMinutes: 540, // 09:00 default
+        // Selected participants: [{ id, label, tz }]
+        zones: [],
+        fairHours: new Set(),
+        showFairOverlay: false
+      };
+
+      // DOM Elements
+      const els = {
+        recipientBanner: document.getElementById("recipientBanner"),
+        bannerTitle: document.getElementById("bannerTitle"),
+        bannerDetails: document.getElementById("bannerDetails"),
+        dismissBannerBtn: document.getElementById("dismissBannerBtn"),
+        themeToggleBtn: document.getElementById("themeToggleBtn"),
+        themeIcon: document.getElementById("themeIcon"),
+        themeLabel: document.getElementById("themeLabel"),
+        eventTitleInput: document.getElementById("eventTitleInput"),
+        eventDateInput: document.getElementById("eventDateInput"),
+        citySearchInput: document.getElementById("citySearchInput"),
+        searchResults: document.getElementById("searchResults"),
+        findOverlapBtn: document.getElementById("findOverlapBtn"),
+        copyLinkBtn: document.getElementById("copyLinkBtn"),
+        downloadIcsBtn: document.getElementById("downloadIcsBtn"),
+        readoutPrimaryTime: document.getElementById("readoutPrimaryTime"),
+        awakeSummaryBadge: document.getElementById("awakeSummaryBadge"),
+        axisAnchorLabel: document.getElementById("axisAnchorLabel"),
+        axisCells: document.getElementById("axisCells"),
+        rowsContainer: document.getElementById("rowsContainer"),
+        scrubberLayer: document.getElementById("scrubberLayer"),
+        scrubberLine: document.getElementById("scrubberLine"),
+        scrubberHandle: document.getElementById("scrubberHandle"),
+        suggestionsPanel: document.getElementById("suggestionsPanel"),
+        suggestionsList: document.getElementById("suggestionsList"),
+        toast: document.getElementById("toast")
+      };
+
+      // --- Intl Helper Functions ---
+
+      function isValidTimeZone(tz) {
+        try {
+          new Intl.DateTimeFormat("en-US", { timeZone: tz });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function detectLocalTimeZone() {
+        try {
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          if (tz && isValidTimeZone(tz)) return tz;
+        } catch (e) {}
+        return "UTC";
+      }
+
+      function formatCityFromTz(tz) {
+        const match = MAJOR_CITIES.find(c => c.tz === tz);
+        if (match) return match.city;
+        const parts = tz.split("/");
+        return parts[parts.length - 1].replace(/_/g, " ");
+      }
+
+      function getTodayDateStr(tz) {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: tz,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(new Date());
+        const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+
+      /**
+       * Converts a wall-clock date (YYYY-MM-DD) + hour/minute in a specific IANA timezone
+       * into an exact UTC Date object, accurately accounting for DST transitions.
+       */
+      function zonedWallClockToUtcDate(dateStr, hour, minute, tz) {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const utcGuess = Date.UTC(y, m - 1, d, hour, minute, 0, 0);
+
+        const getZonedComponents = (ts) => {
+          const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: tz,
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hourCycle: "h23"
+          }).formatToParts(new Date(ts));
+          const map = {};
+          for (const p of parts) map[p.type] = Number(p.value);
+          return Date.UTC(map.year, map.month - 1, map.day, map.hour, map.minute, map.second);
+        };
+
+        // Two-pass refinement handles DST spring-forward / fall-back boundaries cleanly
+        const pass1Wall = getZonedComponents(utcGuess);
+        const diff1 = utcGuess - pass1Wall;
+        const candidate1 = utcGuess + diff1;
+
+        const pass2Wall = getZonedComponents(candidate1);
+        const diff2 = utcGuess - pass2Wall;
+        return new Date(candidate1 + diff2);
+      }
+
+      /**
+       * Extracts structured date/time details for a given UTC Date in a target IANA time zone.
+       */
+      function getZonedDetails(utcDate, tz) {
+        const fmt = new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+          weekday: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+          timeZoneName: "short"
+        });
+        const parts = fmt.formatToParts(utcDate);
+        const map = {};
+        for (const p of parts) map[p.type] = p.value;
+
+        const hour24 = parseInt(map.hour, 10);
+        const minute = parseInt(map.minute, 10);
+        const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+        const ampm = hour24 >= 12 ? "PM" : "AM";
+        const minStr = String(minute).padStart(2, "0");
+
+        // ISO calendar date in that zone for day-shift comparison
+        const isoParts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: tz,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(utcDate);
+        const isoMap = Object.fromEntries(isoParts.map(p => [p.type, p.value]));
+        const isoDate = `${isoMap.year}-${isoMap.month}-${isoMap.day}`;
+
+        return {
+          hour24,
+          minute,
+          hour12,
+          ampm,
+          time12: `${hour12}:${minStr} ${ampm}`,
+          time24: `${String(hour24).padStart(2, "0")}:${minStr}`,
+          weekday: map.weekday,
+          month: map.month,
+          day: map.day,
+          year: map.year,
+          tzAbbr: map.timeZoneName || "",
+          isoDate
+        };
+      }
+
+      function getUtcOffsetLabel(utcDate, tz) {
+        try {
+          const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: tz,
+            timeZoneName: "shortOffset"
+          }).formatToParts(utcDate);
+          const tzPart = parts.find(p => p.type === "timeZoneName");
+          return tzPart ? tzPart.value : "";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      /**
+       * Classifies local hour (0-23) into waking/work, shoulder, or sleeping.
+       * Waking/Work: 08:00 - 19:59 (8 AM - 8 PM)
+       * Shoulder: 07:00 - 07:59 and 20:00 - 22:59 (7 AM, 8 PM - 11 PM)
+       * Sleeping: 23:00 - 06:59 (11 PM - 7 AM)
+       */
+      function classifyHour(hour24) {
+        if (hour24 >= 8 && hour24 < 20) {
+          return { key: "work", label: "Work/Awake", score: 2 };
+        }
+        if (hour24 === 7 || (hour24 >= 20 && hour24 < 23)) {
+          return { key: "shoulder", label: "Shoulder", score: 1 };
+        }
+        return { key: "sleep", label: "Sleeping", score: 0 };
+      }
+
+      function getAnchorMidnightUtc() {
+        const anchorTz = state.zones.length > 0 ? state.zones[0].tz : userLocalTz;
+        return zonedWallClockToUtcDate(state.dateStr, 0, 0, anchorTz);
+      }
+
+      function getSelectedUtcDate() {
+        const base = getAnchorMidnightUtc();
+        return new Date(base.getTime() + state.offsetMinutes * 60 * 1000);
+      }
+
+      // --- URL Hash Encoding & Decoding (Zero-Backend State) ---
+
+      function encodeStateToHash() {
+        const selectedUtc = getSelectedUtcDate();
+        const payload = {
+          v: 1,
+          t: state.title,
+          ts: Math.floor(selectedUtc.getTime() / 1000),
+          z: state.zones.map(z => ({ l: z.label, tz: z.tz }))
+        };
+        const json = JSON.stringify(payload);
+        // UTF-8 safe base64url encoding
+        const bytes = new TextEncoder().encode(json);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        return `#e=${b64}`;
+      }
+
+      function decodeStateFromHash(hashStr) {
+        if (!hashStr || !hashStr.includes("e=")) return null;
+        try {
+          const match = hashStr.match(/e=([A-Za-z0-9\-_]+)/);
+          if (!match) return null;
+          let b64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+          while (b64.length % 4) b64 += "=";
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const json = new TextDecoder().decode(bytes);
+          const data = JSON.parse(json);
+
+          if (!data || !Array.isArray(data.z) || typeof data.ts !== "number") return null;
+
+          const validZones = data.z
+            .filter(item => item && typeof item.tz === "string" && isValidTimeZone(item.tz))
+            .map((item, idx) => ({
+              id: `z_${Date.now()}_${idx}`,
+              label: (item.l && String(item.l).trim()) ? String(item.l).trim() : formatCityFromTz(item.tz),
+              tz: item.tz
+            }));
+
+          if (validZones.length === 0) return null;
+
+          return {
+            title: typeof data.t === "string" && data.t.trim() ? data.t.trim() : "Shared Event",
+            utcDate: new Date(data.ts * 1000),
+            zones: validZones
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function syncUrlHashSilently() {
+        const newHash = encodeStateToHash();
+        if (window.location.hash !== newHash) {
+          history.replaceState(null, "", newHash);
+        }
+      }
+
+      // --- Initialization ---
+
+      function init() {
+        initTheme();
+
+        const shared = decodeStateFromHash(window.location.hash);
+        if (shared) {
+          state.title = shared.title;
+          state.zones = shared.zones;
+
+          // Ensure recipient's own local time zone is visible if not already included
+          const hasLocal = state.zones.some(z => z.tz === userLocalTz);
+          if (!hasLocal) {
+            state.zones.unshift({
+              id: `z_local_${Date.now()}`,
+              label: `${formatCityFromTz(userLocalTz)} (You)`,
+              tz: userLocalTz
+            });
+          }
+
+          // Align anchor date and scrubber offset to the shared UTC timestamp
+          const anchorTz = state.zones[0].tz;
+          const detailsInAnchor = getZonedDetails(shared.utcDate, anchorTz);
+          state.dateStr = detailsInAnchor.isoDate;
+          const anchorMidnight = zonedWallClockToUtcDate(state.dateStr, 0, 0, anchorTz);
+          const diffMins = Math.round((shared.utcDate.getTime() - anchorMidnight.getTime()) / 60000);
+          state.offsetMinutes = Math.max(0, Math.min(1425, diffMins));
+
+          showRecipientBanner(shared.title, shared.utcDate);
+        } else {
+          // Default setup: User's detected local zone + 3 major global hubs
+          const defaults = [
+            { label: `${formatCityFromTz(userLocalTz)} (You)`, tz: userLocalTz },
+            { label: "London", tz: "Europe/London" },
+            { label: "New York", tz: "America/New_York" },
+            { label: "Tokyo", tz: "Asia/Tokyo" }
+          ];
+          const seenTz = new Set();
+          defaults.forEach((d, i) => {
+            if (!seenTz.has(d.tz)) {
+              seenTz.add(d.tz);
+              state.zones.push({ id: `z_init_${i}`, label: d.label, tz: d.tz });
+            }
+          });
+        }
+
+        els.eventTitleInput.value = state.title;
+        els.eventDateInput.value = state.dateStr;
+
+        renderAxisHeader();
+        renderAll();
+        bindEvents();
+      }
+
+      function showRecipientBanner(title, utcDate) {
+        const localInfo = getZonedDetails(utcDate, userLocalTz);
+        const offsetStr = getUtcOffsetLabel(utcDate, userLocalTz);
+        els.bannerTitle.textContent = `📌 Invitation: "${title}"`;
+        els.bannerDetails.textContent = `Your exact local time: ${localInfo.weekday}, ${localInfo.month} ${localInfo.day}, ${localInfo.year} at ${localInfo.time12} (${localInfo.tzAbbr} / ${offsetStr} — ${userLocalTz})`;
+        els.recipientBanner.classList.add("visible");
+      }
+
+      // --- Theme Handling ---
+
+      function initTheme() {
+        const saved = localStorage.getItem("tz_overlap_theme");
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme = saved || (prefersDark ? "dark" : "light");
+        applyTheme(theme);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("tz_overlap_theme", theme);
+        if (theme === "dark") {
+          els.themeIcon.textContent = "☀️";
+          els.themeLabel.textContent = "Light Mode";
+        } else {
+          els.themeIcon.textContent = "🌙";
+          els.themeLabel.textContent = "Dark Mode";
+        }
+      }
+
+      // --- Rendering ---
+
+      function renderAxisHeader() {
+        els.axisCells.innerHTML = "";
+        for (let h = 0; h < 24; h++) {
+          const cell = document.createElement("div");
+          cell.className = "axis-cell";
+          const h12 = h % 12 === 0 ? 12 : h % 12;
+          const suffix = h < 12 ? "a" : "p";
+          cell.textContent = `${h12}${suffix}`;
+          els.axisCells.appendChild(cell);
+        }
+      }
+
+      function renderAll() {
+        renderRows();
+        updateScrubberPosition();
+        updateReadout();
+        syncUrlHashSilently();
+      }
+
+      function renderRows() {
+        const anchorMidnight = getAnchorMidnightUtc();
+        const selectedUtc = getSelectedUtcDate();
+        const anchorTz = state.zones.length > 0 ? state.zones[0].tz : userLocalTz;
+        const anchorBaseDate = getZonedDetails(anchorMidnight, anchorTz).isoDate;
+
+        els.axisAnchorLabel.textContent = `24h Grid (${state.zones[0] ? state.zones[0].label : "Local"})`;
+
+        if (state.zones.length === 0) {
+          els.rowsContainer.innerHTML = `<div class="empty-state">Add at least one city or time zone above to compare waking &amp; working hours.</div>`;
+          return;
+        }
+
+        els.rowsContainer.innerHTML = "";
+
+        state.zones.forEach((zone, index) => {
+          const row = document.createElement("div");
+          row.className = "tz-row";
+
+          // Left metadata column
+          const meta = document.createElement("div");
+          meta.className = "tz-meta";
+
+          const selectedDetails = getZonedDetails(selectedUtc, zone.tz);
+          const status = classifyHour(selectedDetails.hour24);
+          const utcOffset = getUtcOffsetLabel(selectedUtc, zone.tz);
+
+          const dayDiffLabel = selectedDetails.isoDate !== anchorBaseDate
+            ? (selectedDetails.isoDate > anchorBaseDate ? " (+1d)" : " (-1d)")
+            : "";
+
+          meta.innerHTML = `
+            <div class="tz-top-line">
+              <span class="tz-city" title="${escapeHtml(zone.label)}">${escapeHtml(zone.label)}</span>
+              ${state.zones.length > 1 ? `<button type="button" class="tz-remove" data-remove-id="${zone.id}" title="Remove city" aria-label="Remove ${escapeHtml(zone.label)}">✕</button>` : ""}
+            </div>
+            <div class="tz-sub">
+              <span>${escapeHtml(zone.tz)}</span>
+              <span>• ${escapeHtml(utcOffset)}</span>
+            </div>
+            <div class="tz-local-val">
+              <span>${selectedDetails.time12}${dayDiffLabel}</span>
+              <span class="status-pill ${status.key}">${status.label}</span>
+            </div>
+          `;
+
+          // Right 24-hour blocks column
+          const track = document.createElement("div");
+          track.className = "hours-track";
+          track.dataset.rowIndex = String(index);
+
+          for (let h = 0; h < 24; h++) {
+            const slotUtc = new Date(anchorMidnight.getTime() + h * 3600 * 1000);
+            const info = getZonedDetails(slotUtc, zone.tz);
+            const cls = classifyHour(info.hour24);
+
+            const cell = document.createElement("div");
+            cell.className = `hour-cell ${cls.key}`;
+            if (state.showFairOverlay && state.fairHours.has(h)) {
+              cell.classList.add("fair-overlap");
+            }
+            cell.dataset.hour = String(h);
+            cell.title = `${zone.label}: ${info.weekday} ${info.month} ${info.day}, ${info.time12} (${cls.label})`;
+
+            const isMidnight = info.hour24 === 0;
+            cell.innerHTML = `
+              <span class="hour-num">${info.hour12}</span>
+              <span class="hour-ampm">${info.ampm}</span>
+              ${isMidnight ? `<span class="day-tag">${info.month} ${info.day}</span>` : ""}
+            `;
+
+            track.appendChild(cell);
+          }
+
+          row.appendChild(meta);
+          row.appendChild(track);
+          els.rowsContainer.appendChild(row);
+        });
+      }
+
+      function updateScrubberPosition() {
+        const pct = (state.offsetMinutes / 1440) * 100;
+        els.scrubberLine.style.left = `${pct}%`;
+        els.scrubberLine.setAttribute("aria-valuenow", String(state.offsetMinutes));
+
+        const anchorTz = state.zones.length > 0 ? state.zones[0].tz : userLocalTz;
+        const selectedUtc = getSelectedUtcDate();
+        const details = getZonedDetails(selectedUtc, anchorTz);
+        els.scrubberHandle.textContent = details.time12;
+      }
+
+      function updateReadout() {
+        if (state.zones.length === 0) {
+          els.readoutPrimaryTime.textContent = "No cities selected";
+          els.awakeSummaryBadge.textContent = "0 / 0 Awake";
+          return;
+        }
+
+        const selectedUtc = getSelectedUtcDate();
+        const primaryZone = state.zones[0];
+        const info = getZonedDetails(selectedUtc, primaryZone.tz);
+
+        els.readoutPrimaryTime.textContent = `${info.weekday}, ${info.month} ${info.day}, ${info.year} • ${info.time12} (${primaryZone.label})`;
+
+        let awakeCount = 0;
+        let workCount = 0;
+        for (const z of state.zones) {
+          const zInfo = getZonedDetails(selectedUtc, z.tz);
+          const status = classifyHour(zInfo.hour24);
+          if (status.score >= 1) awakeCount++;
+          if (status.score === 2) workCount++;
+        }
+
+        const total = state.zones.length;
+        els.awakeSummaryBadge.textContent = `${awakeCount}/${total} Awake (${workCount} in Work Hours)`;
+        els.awakeSummaryBadge.className = awakeCount === total ? "badge good" : "badge";
+      }
+
+      // --- Best-Time Finder ("Find Fair Overlap") ---
+
+      function computeBestOverlap() {
+        if (state.zones.length === 0) return;
+
+        const anchorMidnight = getAnchorMidnightUtc();
+        const hourScores = [];
+
+        for (let h = 0; h < 24; h++) {
+          // Evaluate midpoint of each hour block (h:30)
+          const slotUtc = new Date(anchorMidnight.getTime() + (h * 60 + 30) * 60 * 1000);
+          let awakeCount = 0;
+          let qualityScore = 0;
+
+          for (const z of state.zones) {
+            const info = getZonedDetails(slotUtc, z.tz);
+            const cls = classifyHour(info.hour24);
+            if (cls.score >= 1) awakeCount++;
+            qualityScore += cls.score;
+          }
+
+          hourScores.push({ hour: h, awakeCount, qualityScore });
+        }
+
+        const maxAwake = Math.max(...hourScores.map(s => s.awakeCount));
+        const maxQuality = Math.max(
+          ...hourScores.filter(s => s.awakeCount === maxAwake).map(s => s.qualityScore)
+        );
+
+        const bestHours = hourScores
+          .filter(s => s.awakeCount === maxAwake && s.qualityScore === maxQuality)
+          .map(s => s.hour);
+
+        state.fairHours = new Set(bestHours);
+        state.showFairOverlay = true;
+
+        // Jump scrubber to the first optimal hour if current time isn't already optimal
+        const currentHour = Math.floor(state.offsetMinutes / 60);
+        if (!state.fairHours.has(currentHour) && bestHours.length > 0) {
+          state.offsetMinutes = bestHours[0] * 60;
+        }
+
+        renderAll();
+        renderSuggestions(bestHours, maxAwake);
+        showToast(`Highlighted ${bestHours.length} optimal hour(s) with ${maxAwake}/${state.zones.length} awake!`);
+      }
+
+      function renderSuggestions(bestHours, maxAwake) {
+        const anchorMidnight = getAnchorMidnightUtc();
+        const anchorTz = state.zones[0].tz;
+        els.suggestionsList.innerHTML = "";
+
+        bestHours.forEach(h => {
+          const slotUtc = new Date(anchorMidnight.getTime() + h * 3600 * 1000);
+          const info = getZonedDetails(slotUtc, anchorTz);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "slot-chip";
+          btn.textContent = `${info.time12} (${maxAwake}/${state.zones.length} awake)`;
+          btn.addEventListener("click", () => {
+            state.offsetMinutes = h * 60;
+            renderAll();
+          });
+          els.suggestionsList.appendChild(btn);
+        });
+
+        els.suggestionsPanel.classList.add("visible");
+      }
+
+      // --- Smart City Search ---
+
+      function handleCitySearch(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) {
+          els.searchResults.classList.remove("open");
+          return;
+        }
+
+        const now = new Date();
+        const matches = SEARCH_CATALOG.filter(item =>
+          item.label.toLowerCase().includes(q) || item.sub.toLowerCase().includes(q)
+        ).slice(0, 14);
+
+        if (matches.length === 0) {
+          els.searchResults.innerHTML = `<div class="search-item"><span class="search-item-sub">No matching cities or IANA time zones found.</span></div>`;
+          els.searchResults.classList.add("open");
+          return;
+        }
+
+        els.searchResults.innerHTML = "";
+        matches.forEach(item => {
+          const info = getZonedDetails(now, item.tz);
+          const div = document.createElement("div");
+          div.className = "search-item";
+          div.setAttribute("role", "option");
+          div.innerHTML = `
+            <div>
+              <div class="search-item-main">${escapeHtml(item.label)}</div>
+              <div class="search-item-sub">${escapeHtml(item.sub)}</div>
+            </div>
+            <div class="search-item-time">${info.time12} (${info.tzAbbr})</div>
+          `;
+          div.addEventListener("click", () => {
+            addCityZone(item.label, item.tz);
+            els.citySearchInput.value = "";
+            els.searchResults.classList.remove("open");
+          });
+          els.searchResults.appendChild(div);
+        });
+
+        els.searchResults.classList.add("open");
+      }
+
+      function addCityZone(label, tz) {
+        if (state.zones.some(z => z.tz === tz && z.label === label)) {
+          showToast(`${label} is already in your timeline.`);
+          return;
+        }
+        state.zones.push({
+          id: `z_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          label,
+          tz
+        });
+        state.showFairOverlay = false;
+        els.suggestionsPanel.classList.remove("visible");
+        renderAll();
+        showToast(`Added ${label}`);
+      }
+
+      // --- ICS Calendar File Generator ---
+
+      function formatUtcForIcs(date) {
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+          date.getUTCFullYear() +
+          pad(date.getUTCMonth() + 1) +
+          pad(date.getUTCDate()) +
+          "T" +
+          pad(date.getUTCHours()) +
+          pad(date.getUTCMinutes()) +
+          pad(date.getUTCSeconds()) +
+          "Z"
+        );
+      }
+
+      function escapeIcsText(str) {
+        return String(str)
+          .replace(/\/g, "\\")
+          .replace(/;/g, "\;")
+          .replace(/,/g, "\,")
+          .replace(/
+/g, "\n");
+      }
+
+      function downloadIcsFile() {
+        const startUtc = getSelectedUtcDate();
+        const endUtc = new Date(startUtc.getTime() + 60 * 60 * 1000); // Default 1 hour duration
+        const nowUtc = new Date();
+        const title = state.title.trim() || "Scheduled Event";
+
+        const breakdownLines = state.zones.map(z => {
+          const info = getZonedDetails(startUtc, z.tz);
+          return `• ${z.label} (${z.tz}): ${info.weekday}, ${info.month} ${info.day}, ${info.year} at ${info.time12} ${info.tzAbbr}`;
+        });
+
+        const shareUrl = window.location.origin + window.location.pathname + encodeStateToHash();
+        const description = `Local Times Across Participants:
+${breakdownLines.join("
+")}
+
+Interactive TimeZone Link:
+${shareUrl}`;
+
+        const icsContent = [
+          "BEGIN:VCALENDAR",
+          "VERSION:2.0",
+          "PRODID:-//TimeZone Overlap & No-Math Event Linker//EN",
+          "CALSCALE:GREGORIAN",
+          "METHOD:PUBLISH",
+          "BEGIN:VEVENT",
+          `UID:tz-linker-${startUtc.getTime()}-${Math.random().toString(36).slice(2, 8)}@tzoverlap.local`,
+          `DTSTAMP:${formatUtcForIcs(nowUtc)}`,
+          `DTSTART:${formatUtcForIcs(startUtc)}`,
+          `DTEND:${formatUtcForIcs(endUtc)}`,
+          `SUMMARY:${escapeIcsText(title)}`,
+          `DESCRIPTION:${escapeIcsText(description)}`,
+          "END:VEVENT",
+          "END:VCALENDAR"
+        ].join("
+");
+
+        const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "event";
+        a.href = url;
+        a.download = `${safeSlug}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Downloaded .ics calendar invite!");
+      }
+
+      // --- Event Listeners & Scrubber Dragging ---
+
+      function bindEvents() {
+        els.themeToggleBtn.addEventListener("click", () => {
+          const current = document.documentElement.getAttribute("data-theme");
+          applyTheme(current === "dark" ? "light" : "dark");
+        });
+
+        els.dismissBannerBtn.addEventListener("click", () => {
+          els.recipientBanner.classList.remove("visible");
+        });
+
+        els.eventTitleInput.addEventListener("input", (e) => {
+          state.title = e.target.value;
+          syncUrlHashSilently();
+        });
+
+        els.eventDateInput.addEventListener("change", (e) => {
+          if (e.target.value) {
+            state.dateStr = e.target.value;
+            renderAll();
+          }
+        });
+
+        els.citySearchInput.addEventListener("input", (e) => {
+          handleCitySearch(e.target.value);
+        });
+
+        els.citySearchInput.addEventListener("focus", (e) => {
+          if (e.target.value.trim()) handleCitySearch(e.target.value);
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!els.citySearchInput.contains(e.target) && !els.searchResults.contains(e.target)) {
+            els.searchResults.classList.remove("open");
+          }
+        });
+
+        els.rowsContainer.addEventListener("click", (e) => {
+          const removeBtn = e.target.closest("[data-remove-id]");
+          if (removeBtn) {
+            const id = removeBtn.getAttribute("data-remove-id");
+            state.zones = state.zones.filter(z => z.id !== id);
+            state.showFairOverlay = false;
+            els.suggestionsPanel.classList.remove("visible");
+            renderAll();
+            return;
+          }
+
+          const hourCell = e.target.closest(".hour-cell");
+          if (hourCell) {
+            const hour = parseInt(hourCell.dataset.hour, 10);
+            if (!Number.isNaN(hour)) {
+              state.offsetMinutes = hour * 60;
+              renderAll();
+            }
+          }
+        });
+
+        els.findOverlapBtn.addEventListener("click", computeBestOverlap);
+
+        els.copyLinkBtn.addEventListener("click", async () => {
+          syncUrlHashSilently();
+          const fullUrl = window.location.href;
+          try {
+            await navigator.clipboard.writeText(fullUrl);
+            showToast("Smart Link copied to clipboard!");
+          } catch (err) {
+            const temp = document.createElement("input");
+            temp.value = fullUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+            showToast("Smart Link copied!");
+          }
+        });
+
+        els.downloadIcsBtn.addEventListener("click", downloadIcsFile);
+
+        // Pointer dragging for the 24-hour scrubber
+        let isDragging = false;
+
+        const updateFromClientX = (clientX) => {
+          const rect = els.scrubberLayer.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
+          const rawMinutes = (relX / rect.width) * 1440;
+          // Snap to 15-minute intervals
+          const snapped = Math.max(0, Math.min(1425, Math.round(rawMinutes / 15) * 15));
+          if (snapped !== state.offsetMinutes) {
+            state.offsetMinutes = snapped;
+            renderAll();
+          }
+        };
+
+        els.scrubberLine.addEventListener("pointerdown", (e) => {
+          isDragging = true;
+          els.scrubberLine.setPointerCapture(e.pointerId);
+          e.preventDefault();
+        });
+
+        window.addEventListener("pointermove", (e) => {
+          if (!isDragging) return;
+          updateFromClientX(e.clientX);
+        });
+
+        window.addEventListener("pointerup", () => {
+          isDragging = false;
+        });
+
+        // Keyboard accessibility for scrubber
+        els.scrubberLine.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowLeft") {
+            state.offsetMinutes = Math.max(0, state.offsetMinutes - 15);
+            renderAll();
+            e.preventDefault();
+          } else if (e.key === "ArrowRight") {
+            state.offsetMinutes = Math.min(1425, state.offsetMinutes + 15);
+            renderAll();
+            e.preventDefault();
+          }
+        });
+      }
+
+      // --- Utilities ---
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove("show");
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
