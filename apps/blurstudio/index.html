@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Privacy Blur Studio — 100% Local Image Redaction</title>
+  <style>
+    :root {
+      --bg-app: #0d1117;
+      --bg-panel: #161b22;
+      --bg-elevated: #21262d;
+      --bg-hover: #30363d;
+      --border: #30363d;
+      --text-primary: #f0f6fc;
+      --text-secondary: #8b949e;
+      --accent: #2f81f7;
+      --accent-hover: #58a6ff;
+      --accent-subtle: rgba(47, 129, 247, 0.15);
+      --danger: #f85149;
+      --success: #3fb950;
+      --checker-a: #161b22;
+      --checker-b: #1f242c;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f6f8fa;
+      --bg-panel: #ffffff;
+      --bg-elevated: #f0f3f6;
+      --bg-hover: #e4e8ec;
+      --border: #d0d7de;
+      --text-primary: #1f2328;
+      --text-secondary: #656d76;
+      --accent: #0969da;
+      --accent-hover: #0550ae;
+      --accent-subtle: rgba(9, 105, 218, 0.12);
+      --danger: #cf222e;
+      --success: #1a7f37;
+      --checker-a: #eef1f4;
+      --checker-b: #ffffff;
+      --shadow: 0 8px 24px rgba(31, 35, 40, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    /* Header */
+    header {
+      height: 54px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--success);
+      background: rgba(63, 185, 80, 0.12);
+      border: 1px solid rgba(63, 185, 80, 0.3);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--text-secondary);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.active {
+      background: var(--accent-subtle);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    [data-theme="light"] button.active {
+      color: var(--accent);
+    }
+
+    button.icon-only {
+      padding: 6px 8px;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Sidebar Controls */
+    aside.toolbar {
+      width: 272px;
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      flex-shrink: 0;
+      z-index: 15;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .segmented-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .segmented-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .tool-btn {
+      flex-direction: column;
+      padding: 9px 6px;
+      font-size: 12px;
+      gap: 5px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg-elevated);
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .slider-header span:last-child {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+
+    .swatch.selected {
+      border-color: var(--accent);
+      transform: scale(1.15);
+    }
+
+    .smart-scan-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .smart-scan-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .scan-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .scan-actions button {
+      flex: 1;
+    }
+
+    /* Canvas Viewport */
+    main.viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image:
+        linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+      background-color: var(--checker-b);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      touch-action: none;
+    }
+
+    .canvas-stage {
+      position: relative;
+      transform-origin: center center;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .canvas-stage.loaded {
+      display: block;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    #overlayCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    /* Empty / Dropzone State */
+    .empty-state {
+      max-width: 460px;
+      width: calc(100% - 32px);
+      background: var(--bg-panel);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .empty-state.dragover {
+      border-color: var(--accent);
+      background: var(--accent-subtle);
+    }
+
+    .empty-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: var(--accent-subtle);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+    }
+
+    .empty-state h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-primary);
+    }
+
+    /* Floating Bottom Bar */
+    .floating-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow);
+      z-index: 15;
+    }
+
+    .floating-bar.hidden {
+      display: none;
+    }
+
+    .zoom-readout {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 46px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 68px;
+      right: 18px;
+      background: var(--bg-panel);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(47, 129, 247, 0.16);
+      border: 3px dashed var(--accent);
+      z-index: 40;
+      display: none;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .drag-overlay.active {
+      display: grid;
+    }
+
+    .drag-overlay-card {
+      background: var(--bg-panel);
+      padding: 18px 28px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 820px) {
+      .workspace {
+        flex-direction: column;
+      }
+      aside.toolbar {
+        width: 100%;
+        height: auto;
+        max-height: 36dvh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .privacy-badge {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <span>Privacy Blur Studio</span>
+      <span class="privacy-badge" title="Zero network calls. All pixel manipulation happens in local RAM.">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        100% Offline &bull; EXIF Stripped
+      </span>
+    </div>
+
+    <div class="header-actions">
+      <input type="file" id="fileInput" accept="image/*" hidden />
+      <button id="openBtn" title="Open Image (Ctrl+O)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Open
+      </button>
+      <button id="undoBtn" disabled title="Undo (Ctrl+Z)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+        </svg>
+      </button>
+      <button id="redoBtn" disabled title="Redo (Ctrl+Y)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+        </svg>
+      </button>
+      <button id="copyBtn" disabled title="Copy Clean Image to Clipboard">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy
+      </button>
+      <button id="downloadBtn" class="primary" disabled title="Download Metadata-Free PNG">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Export PNG
+      </button>
+      <button id="themeBtn" class="icon-only" title="Toggle Dark / Light Mode" aria-label="Toggle Theme">
+        <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="toolbar">
+      <!-- Redaction Mode -->
+      <div class="control-group">
+        <div class="group-label">Redaction Style</div>
+        <div class="segmented-grid" id="modeSelector">
+          <button class="tool-btn active" data-mode="pixelate">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+            </svg>
+            Pixelate
+          </button>
+          <button class="tool-btn" data-mode="blur">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="5"/>
+            </svg>
+            Blur
+          </button>
+          <button class="tool-btn" data-mode="blackout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="3" y="6" width="18" height="12" rx="2"/>
+            </svg>
+            Solid Bar
+          </button>
+        </div>
+      </div>
+
+      <!-- Tool Shape -->
+      <div class="control-group">
+        <div class="group-label">Selection Tool</div>
+        <div class="segmented-grid two-col" id="shapeSelector">
+          <button class="tool-btn active" data-shape="rect">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+            </svg>
+            Box Region
+          </button>
+          <button class="tool-btn" data-shape="brush">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13.5c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.76 1.6-5.15 3.92-6.29L17 3l2 2-4.21 9.08A6.97 6.97 0 0 1 18 13.5z"/>
+            </svg>
+            Freehand Brush
+          </button>
+        </div>
+      </div>
+
+      <!-- Intensity & Brush Size -->
+      <div class="control-group">
+        <div class="group-label">Parameters</div>
+        <div class="slider-row" id="intensityControl">
+          <div class="slider-header">
+            <span id="intensityLabel">Block Size</span>
+            <span id="intensityVal">14 px</span>
+          </div>
+          <input type="range" id="intensitySlider" min="4" max="48" value="14" />
+        </div>
+
+        <div class="slider-row" id="brushSizeControl" style="display: none;">
+          <div class="slider-header">
+            <span>Brush Thickness</span>
+            <span id="brushSizeVal">28 px</span>
+          </div>
+          <input type="range" id="brushSizeSlider" min="8" max="120" value="28" />
+        </div>
+
+        <div class="slider-row" id="colorControl" style="display: none;">
+          <div class="slider-header">
+            <span>Solid Fill Color</span>
+            <span id="colorHexVal">#000000</span>
+          </div>
+          <div class="color-swatches">
+            <div class="swatch selected" data-color="#000000" style="background:#000000;" title="Pitch Black"></div>
+            <div class="swatch" data-color="#161b22" style="background:#161b22;" title="Charcoal"></div>
+            <div class="swatch" data-color="#ffffff" style="background:#ffffff;" title="Pure White"></div>
+            <div class="swatch" data-color="#da3633" style="background:#da3633;" title="Classified Red"></div>
+            <div class="swatch" data-color="#1f6feb" style="background:#1f6feb;" title="Cobalt Blue"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Text-Line Heuristic Scanner -->
+      <div class="control-group">
+        <div class="group-label">
+          <span>Smart Text Scanner</span>
+          <span id="detectedCountBadge" style="color: var(--accent);"></span>
+        </div>
+        <div class="smart-scan-box">
+          <p class="smart-scan-desc">
+            Locally scans pixel luminance transitions to detect high-contrast text rows. Click any highlighted box on the image to redact it instantly.
+          </p>
+          <div class="scan-actions">
+            <button id="scanBtn" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>
+              </svg>
+              Detect Text
+            </button>
+            <button id="clearScanBtn" style="display: none;">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reset -->
+      <div class="control-group" style="margin-top: auto;">
+        <button id="resetAllBtn" disabled style="color: var(--danger);">
+          Reset All Redactions
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Interactive Canvas Area -->
+    <main class="viewport" id="viewport">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+          </svg>
+        </div>
+        <h2>Drop, Paste, or Open a Screenshot</h2>
+        <p>
+          Press <span class="kbd">Ctrl+V</span> / <span class="kbd">Cmd+V</span> anywhere to paste directly from your clipboard, or drag an image file here. Nothing ever leaves your browser.
+        </p>
+        <div style="display: flex; gap: 10px; margin-top: 4px;">
+          <button class="primary" id="emptyOpenBtn">Choose Image File</button>
+          <button id="loadSampleBtn">Try Sample Screenshot</button>
+        </div>
+      </div>
+
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="mainCanvas"></canvas>
+        <canvas id="overlayCanvas"></canvas>
+      </div>
+
+      <!-- Floating Zoom & Peek Controls -->
+      <div class="floating-bar hidden" id="floatingBar">
+        <button class="icon-only" id="zoomOutBtn" title="Zoom Out (-)">−</button>
+        <span class="zoom-readout" id="zoomReadout">100%</span>
+        <button class="icon-only" id="zoomInBtn" title="Zoom In (+)">+</button>
+        <button id="fitZoomBtn" title="Fit to Screen">Fit</button>
+        <div class="divider-v"></div>
+        <button id="peekBtn" title="Hold to view original unredacted image">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+          </svg>
+          Hold to Peek
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <div class="drag-overlay" id="dragOverlay">
+    <div class="drag-overlay-card">Drop screenshot to redact locally</div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // DOM References
+      const fileInput = document.getElementById('fileInput');
+      const openBtn = document.getElementById('openBtn');
+      const emptyOpenBtn = document.getElementById('emptyOpenBtn');
+      const loadSampleBtn = document.getElementById('loadSampleBtn');
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const resetAllBtn = document.getElementById('resetAllBtn');
+
+      const modeSelector = document.getElementById('modeSelector');
+      const shapeSelector = document.getElementById('shapeSelector');
+      const intensityControl = document.getElementById('intensityControl');
+      const intensityLabel = document.getElementById('intensityLabel');
+      const intensitySlider = document.getElementById('intensitySlider');
+      const intensityVal = document.getElementById('intensityVal');
+      const brushSizeControl = document.getElementById('brushSizeControl');
+      const brushSizeSlider = document.getElementById('brushSizeSlider');
+      const brushSizeVal = document.getElementById('brushSizeVal');
+      const colorControl = document.getElementById('colorControl');
+      const colorHexVal = document.getElementById('colorHexVal');
+
+      const scanBtn = document.getElementById('scanBtn');
+      const clearScanBtn = document.getElementById('clearScanBtn');
+      const detectedCountBadge = document.getElementById('detectedCountBadge');
+
+      const viewport = document.getElementById('viewport');
+      const emptyState = document.getElementById('emptyState');
+      const canvasStage = document.getElementById('canvasStage');
+      const mainCanvas = document.getElementById('mainCanvas');
+      const overlayCanvas = document.getElementById('overlayCanvas');
+      const mainCtx = mainCanvas.getContext('2d', { willReadFrequently: true });
+      const overlayCtx = overlayCanvas.getContext('2d');
+
+      const floatingBar = document.getElementById('floatingBar');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const fitZoomBtn = document.getElementById('fitZoomBtn');
+      const zoomReadout = document.getElementById('zoomReadout');
+      const peekBtn = document.getElementById('peekBtn');
+      const dragOverlay = document.getElementById('dragOverlay');
+      const toastEl = document.getElementById('toast');
+
+      // Application State
+      const state = {
+        hasImage: false,
+        width: 0,
+        height: 0,
+        originalImageData: null,
+        operations: [],      // Non-destructive redaction stack
+        redoStack: [],
+        detectedBoxes: [],   // Smart text scanner bounding boxes
+        hoveredBoxIndex: -1,
+        mode: 'pixelate',    // 'pixelate' | 'blur' | 'blackout'
+        shape: 'rect',       // 'rect' | 'brush'
+        intensity: 14,       // Pixel block size or Blur radius
+        brushSize: 28,
+        fillColor: '#000000',
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        isDrawing: false,
+        isPanning: false,
+        isPeeking: false,
+        spacePressed: false,
+        startPt: null,
+        currentPt: null,
+        strokePoints: [],
+        panStart: { x: 0, y: 0 }
+      };
+
+      // Offscreen buffers for fast compositing
+      const baseCanvas = document.createElement('canvas');
+      const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      // Theme Toggle
+      themeBtn.addEventListener('click', () => {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+      });
+
+      // UI Parameter Sync
+      modeSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-mode]');
+        if (!btn) return;
+        state.mode = btn.dataset.mode;
+        modeSelector.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+
+        if (state.mode === 'pixelate') {
+          intensityControl.style.display = 'flex';
+          colorControl.style.display = 'none';
+          intensityLabel.textContent = 'Pixel Block Size';
+          intensitySlider.min = 4;
+          intensitySlider.max = 48;
+          intensityVal.textContent = `${state.intensity} px`;
+        } else if (state.mode === 'blur') {
+          intensityControl.style.display = 'flex';
+          colorControl.style.display = 'none';
+          intensityLabel.textContent = 'Blur Strength';
+          intensitySlider.min = 4;
+          intensitySlider.max = 48;
+          intensityVal.textContent = `${state.intensity} px`;
+        } else {
+          intensityControl.style.display = 'none';
+          colorControl.style.display = 'flex';
+        }
+      });
+
+      shapeSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-shape]');
+        if (!btn) return;
+        state.shape = btn.dataset.shape;
+        shapeSelector.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+        brushSizeControl.style.display = state.shape === 'brush' ? 'flex' : 'none';
+      });
+
+      intensitySlider.addEventListener('input', (e) => {
+        state.intensity = parseInt(e.target.value, 10);
+        intensityVal.textContent = `${state.intensity} px`;
+      });
+
+      brushSizeSlider.addEventListener('input', (e) => {
+        state.brushSize = parseInt(e.target.value, 10);
+        brushSizeVal.textContent = `${state.brushSize} px`;
+      });
+
+      colorControl.addEventListener('click', (e) => {
+        const swatch = e.target.closest('.swatch');
+        if (!swatch) return;
+        state.fillColor = swatch.dataset.color;
+        colorHexVal.textContent = state.fillColor.toUpperCase();
+        colorControl.querySelectorAll('.swatch').forEach(s => s.classList.toggle('selected', s === swatch));
+      });
+
+      // Image Loading & Ingestion
+      function loadImageFromSource(img) {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return;
+
+        state.width = w;
+        state.height = h;
+        state.hasImage = true;
+        state.operations = [];
+        state.redoStack = [];
+        state.detectedBoxes = [];
+        state.hoveredBoxIndex = -1;
+        detectedCountBadge.textContent = '';
+        clearScanBtn.style.display = 'none';
+
+        mainCanvas.width = w;
+        mainCanvas.height = h;
+        overlayCanvas.width = w;
+        overlayCanvas.height = h;
+        baseCanvas.width = w;
+        baseCanvas.height = h;
+
+        // Draw cleanly onto base canvas (strips EXIF automatically)
+        baseCtx.clearRect(0, 0, w, h);
+        baseCtx.drawImage(img, 0, 0, w, h);
+        state.originalImageData = baseCtx.getImageData(0, 0, w, h);
+
+        emptyState.style.display = 'none';
+        canvasStage.classList.add('loaded');
+        floatingBar.classList.remove('hidden');
+
+        fitCanvasToViewport();
+        renderAll();
+        updateActionButtons();
+        showToast(`Loaded ${w}×${h} image locally (EXIF stripped)`);
+      }
+
+      function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => loadImageFromSource(img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      openBtn.addEventListener('click', () => fileInput.click());
+      emptyOpenBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFile(e.target.files[0]);
+          fileInput.value = '';
+        }
+      });
+
+      // Clipboard Paste Support (Ctrl+V / Cmd+V)
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.startsWith('image/')) {
+            const blob = items[i].getAsFile();
+            handleFile(blob);
+            e.preventDefault();
+            break;
+          }
+        }
+      });
+
+      // Drag and Drop Support
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dragOverlay.classList.add('active');
+      });
+
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dragOverlay.classList.remove('active');
+        }
+      });
+
+      window.addEventListener('dragover', (e) => e.preventDefault());
+
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dragOverlay.classList.remove('active');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Generate Synthetic Sample Screenshot for Testing
+      loadSampleBtn.addEventListener('click', () => {
+        const c = document.createElement('canvas');
+        c.width = 760;
+        c.height = 460;
+        const ctx = c.getContext('2d');
+
+        // Browser window background
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Top tab bar
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, c.width, 42);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(20, 21, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath(); ctx.arc(40, 21, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath(); ctx.arc(60, 21, 6, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(90, 8, 220, 26);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '12px sans-serif';
+        ctx.fillText('Admin Console — Billing & Keys', 102, 25);
+
+        // Card container
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(36, 70, 688, 350);
+        ctx.strokeStyle = '#334155';
+        ctx.strokeRect(36, 70, 688, 350);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText('Account & API Credentials', 64, 110);
+
+        const rows = [
+          ['Account Owner:', 'Alex Rivera (alex.rivera@example-corp.io)'],
+          ['Phone Number:', '+1 (415) 890-4312'],
+          ['Production API Key:', 'sk_live_98a7f6d5e4c3b2a1908f7e6d5c4b3a21'],
+          ['Webhook Secret:', 'whsec_44f91c02b8e7a1129043cd8812ff09a1'],
+          ['Billing Address:', '742 Evergreen Terrace, Suite 400, San Francisco, CA']
+        ];
+
+        rows.forEach((row, idx) => {
+          const y = 160 + idx * 48;
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '14px sans-serif';
+          ctx.fillText(row[0], 64, y);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = 'bold 14px monospace';
+          ctx.fillText(row[1], 235, y);
+        });
+
+        loadImageFromSource(c);
+      });
+
+      // Zoom & Viewport Transform
+      function applyTransform() {
+        canvasStage.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+        zoomReadout.textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+
+      function fitCanvasToViewport() {
+        if (!state.hasImage) return;
+        const pad = 48;
+        const vw = viewport.clientWidth - pad;
+        const vh = viewport.clientHeight - pad;
+        const scale = Math.min(vw / state.width, vh / state.height, 1);
+        state.zoom = Math.max(0.1, scale);
+        state.panX = 0;
+        state.panY = 0;
+        applyTransform();
+      }
+
+      zoomInBtn.addEventListener('click', () => {
+        state.zoom = Math.min(5, state.zoom * 1.25);
+        applyTransform();
+      });
+
+      zoomOutBtn.addEventListener('click', () => {
+        state.zoom = Math.max(0.1, state.zoom / 1.25);
+        applyTransform();
+      });
+
+      fitZoomBtn.addEventListener('click', fitCanvasToViewport);
+
+      viewport.addEventListener('wheel', (e) => {
+        if (!state.hasImage) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        state.zoom = Math.min(6, Math.max(0.1, state.zoom * factor));
+        applyTransform();
+      }, { passive: false });
+
+      // Coordinate Conversion (Screen -> Image Space)
+      function getCanvasPoint(clientX, clientY) {
+        const rect = overlayCanvas.getBoundingClientRect();
+        const scaleX = state.width / rect.width;
+        const scaleY = state.height / rect.height;
+        return {
+          x: Math.max(0, Math.min(state.width, (clientX - rect.left) * scaleX)),
+          y: Math.max(0, Math.min(state.height, (clientY - rect.top) * scaleY))
+        };
+      }
+
+      // Redaction Pixel Algorithms
+      function applyPixelateToRegion(ctx, rx, ry, rw, rh, blockSize) {
+        const x = Math.max(0, Math.floor(rx));
+        const y = Math.max(0, Math.floor(ry));
+        const w = Math.min(state.width - x, Math.ceil(rw));
+        const h = Math.min(state.height - y, Math.ceil(rh));
+        if (w <= 0 || h <= 0) return;
+
+        const imgData = ctx.getImageData(x, y, w, h);
+        const data = imgData.data;
+        const step = Math.max(2, blockSize);
+
+        for (let by = 0; by < h; by += step) {
+          for (let bx = 0; bx < w; bx += step) {
+            const bw = Math.min(step, w - bx);
+            const bh = Math.min(step, h - by);
+            let r = 0, g = 0, b = 0, a = 0, count = 0;
+
+            for (let py = by; py < by + bh; py++) {
+              const rowOffset = py * w * 4;
+              for (let px = bx; px < bx + bw; px++) {
+                const idx = rowOffset + px * 4;
+                r += data[idx];
+                g += data[idx + 1];
+                b += data[idx + 2];
+                a += data[idx + 3];
+                count++;
+              }
+            }
+
+            r = (r / count) | 0;
+            g = (g / count) | 0;
+            b = (b / count) | 0;
+            a = (a / count) | 0;
+
+            for (let py = by; py < by + bh; py++) {
+              const rowOffset = py * w * 4;
+              for (let px = bx; px < bx + bw; px++) {
+                const idx = rowOffset + px * 4;
+                data[idx] = r;
+                data[idx + 1] = g;
+                data[idx + 2] = b;
+                data[idx + 3] = a;
+              }
+            }
+          }
+        }
+        ctx.putImageData(imgData, x, y);
+      }
+
+      function applyBlurToRegion(ctx, rx, ry, rw, rh, radius) {
+        const x = Math.max(0, Math.floor(rx));
+        const y = Math.max(0, Math.floor(ry));
+        const w = Math.min(state.width - x, Math.ceil(rw));
+        const h = Math.min(state.height - y, Math.ceil(rh));
+        if (w <= 0 || h <= 0) return;
+
+        // Multi-pass box blur approximation for smooth Gaussian look without edge bleed
+        const pad = Math.ceil(radius * 1.5);
+        const sx = Math.max(0, x - pad);
+        const sy = Math.max(0, y - pad);
+        const sw = Math.min(state.width - sx, w + pad * 2);
+        const sh = Math.min(state.height - sy, h + pad * 2);
+
+        const temp = document.createElement('canvas');
+        temp.width = sw;
+        temp.height = sh;
+        const tctx = temp.getContext('2d');
+        tctx.filter = `blur(${radius}px)`;
+        // Draw twice to eliminate semi-transparent edge halo
+        tctx.drawImage(ctx.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+        tctx.drawImage(temp, 0, 0);
+
+        ctx.drawImage(temp, x - sx, y - sy, w, h, x, y, w, h);
+      }
+
+      function executeOperation(ctx, op) {
+        if (op.shape === 'rect') {
+          const x = Math.min(op.x1, op.x2);
+          const y = Math.min(op.y1, op.y2);
+          const w = Math.abs(op.x2 - op.x1);
+          const h = Math.abs(op.y2 - op.y1);
+          if (w < 2 || h < 2) return;
+
+          if (op.mode === 'pixelate') {
+            applyPixelateToRegion(ctx, x, y, w, h, op.intensity);
+          } else if (op.mode === 'blur') {
+            applyBlurToRegion(ctx, x, y, w, h, op.intensity);
+          } else {
+            ctx.fillStyle = op.fillColor;
+            ctx.fillRect(x, y, w, h);
+          }
+        } else if (op.shape === 'brush' && op.points.length > 0) {
+          if (op.mode === 'blackout') {
+            ctx.save();
+            ctx.strokeStyle = op.fillColor;
+            ctx.fillStyle = op.fillColor;
+            ctx.lineWidth = op.brushSize;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(op.points[0].x, op.points[0].y);
+            for (let i = 1; i < op.points.length; i++) {
+              ctx.lineTo(op.points[i].x, op.points[i].y);
+            }
+            if (op.points.length === 1) {
+              ctx.arc(op.points[0].x, op.points[0].y, op.brushSize / 2, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else {
+            // Compute bounding box of brush stroke
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            const r = op.brushSize / 2;
+            for (const p of op.points) {
+              if (p.x - r < minX) minX = p.x - r;
+              if (p.y - r < minY) minY = p.y - r;
+              if (p.x + r > maxX) maxX = p.x + r;
+              if (p.y + r > maxY) maxY = p.y + r;
+            }
+            minX = Math.max(0, Math.floor(minX));
+            minY = Math.max(0, Math.floor(minY));
+            maxX = Math.min(state.width, Math.ceil(maxX));
+            maxY = Math.min(state.height, Math.ceil(maxY));
+            const bw = maxX - minX;
+            const bh = maxY - minY;
+            if (bw <= 0 || bh <= 0) return;
+
+            // Create redacted buffer for the bounding box
+            const effectCanvas = document.createElement('canvas');
+            effectCanvas.width = state.width;
+            effectCanvas.height = state.height;
+            const ectx = effectCanvas.getContext('2d', { willReadFrequently: true });
+            ectx.drawImage(ctx.canvas, 0, 0);
+
+            if (op.mode === 'pixelate') {
+              applyPixelateToRegion(ectx, minX, minY, bw, bh, op.intensity);
+            } else {
+              applyBlurToRegion(ectx, minX, minY, bw, bh, op.intensity);
+            }
+
+            // Mask buffer using stroke path
+            const maskCanvas = document.createElement('canvas');
+            maskCanvas.width = bw;
+            maskCanvas.height = bh;
+            const mctx = maskCanvas.getContext('2d');
+            mctx.translate(-minX, -minY);
+            mctx.strokeStyle = '#000';
+            mctx.fillStyle = '#000';
+            mctx.lineWidth = op.brushSize;
+            mctx.lineCap = 'round';
+            mctx.lineJoin = 'round';
+            mctx.beginPath();
+            mctx.moveTo(op.points[0].x, op.points[0].y);
+            for (let i = 1; i < op.points.length; i++) {
+              mctx.lineTo(op.points[i].x, op.points[i].y);
+            }
+            if (op.points.length === 1) {
+              mctx.arc(op.points[0].x, op.points[0].y, r, 0, Math.PI * 2);
+              mctx.fill();
+            } else {
+              mctx.stroke();
+            }
+
+            mctx.globalCompositeOperation = 'source-in';
+            mctx.setTransform(1, 0, 0, 1, 0, 0);
+            mctx.drawImage(effectCanvas, minX, minY, bw, bh, 0, 0, bw, bh);
+
+            ctx.drawImage(maskCanvas, minX, minY);
+          }
+        }
+      }
+
+      // Render Pipeline
+      function renderAll() {
+        if (!state.hasImage) return;
+
+        mainCtx.putImageData(state.originalImageData, 0, 0);
+        if (!state.isPeeking) {
+          for (const op of state.operations) {
+            executeOperation(mainCtx, op);
+          }
+        }
+        renderOverlay();
+      }
+
+      function renderOverlay() {
+        overlayCtx.clearRect(0, 0, state.width, state.height);
+        if (state.isPeeking) return;
+
+        // Render Smart Text Scanner suggestions
+        state.detectedBoxes.forEach((box, idx) => {
+          const isHovered = idx === state.hoveredBoxIndex;
+          overlayCtx.save();
+          overlayCtx.fillStyle = isHovered ? 'rgba(47, 129, 247, 0.32)' : 'rgba(47, 129, 247, 0.14)';
+          overlayCtx.strokeStyle = isHovered ? '#58a6ff' : 'rgba(47, 129, 247, 0.75)';
+          overlayCtx.lineWidth = isHovered ? 2 : 1.25;
+          overlayCtx.setLineDash(isHovered ? [] : [4, 3]);
+          overlayCtx.fillRect(box.x, box.y, box.w, box.h);
+          overlayCtx.strokeRect(box.x, box.y, box.w, box.h);
+          overlayCtx.restore();
+        });
+
+        // Render active drawing guide
+        if (state.isDrawing && state.startPt && state.currentPt) {
+          overlayCtx.save();
+          if (state.shape === 'rect') {
+            const x = Math.min(state.startPt.x, state.currentPt.x);
+            const y = Math.min(state.startPt.y, state.currentPt.y);
+            const w = Math.abs(state.currentPt.x - state.startPt.x);
+            const h = Math.abs(state.currentPt.y - state.startPt.y);
+
+            overlayCtx.fillStyle = 'rgba(47, 129, 247, 0.18)';
+            overlayCtx.strokeStyle = '#2f81f7';
+            overlayCtx.lineWidth = 2 / state.zoom;
+            overlayCtx.fillRect(x, y, w, h);
+            overlayCtx.strokeRect(x, y, w, h);
+          } else if (state.shape === 'brush' && state.strokePoints.length > 0) {
+            overlayCtx.strokeStyle = 'rgba(47, 129, 247, 0.45)';
+            overlayCtx.lineWidth = state.brushSize;
+            overlayCtx.lineCap = 'round';
+            overlayCtx.lineJoin = 'round';
+            overlayCtx.beginPath();
+            overlayCtx.moveTo(state.strokePoints[0].x, state.strokePoints[0].y);
+            for (let i = 1; i < state.strokePoints.length; i++) {
+              overlayCtx.lineTo(state.strokePoints[i].x, state.strokePoints[i].y);
+            }
+            overlayCtx.stroke();
+          }
+          overlayCtx.restore();
+        }
+      }
+
+      // Pointer & Touch Events on Canvas
+      overlayCanvas.addEventListener('pointerdown', (e) => {
+        if (!state.hasImage) return;
+        overlayCanvas.setPointerCapture(e.pointerId);
+
+        // Middle mouse or Space+Drag pans the viewport
+        if (e.button === 1 || state.spacePressed) {
+          state.isPanning = true;
+          state.panStart = { x: e.clientX - state.panX, y: e.clientY - state.panY };
+          overlayCanvas.style.cursor = 'grabbing';
+          return;
+        }
+
+        if (e.button !== 0) return;
+
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+
+        // Check if user clicked a Smart Text Detection box
+        if (state.hoveredBoxIndex !== -1) {
+          const box = state.detectedBoxes[state.hoveredBoxIndex];
+          pushOperation({
+            shape: 'rect',
+            mode: state.mode,
+            intensity: state.intensity,
+            fillColor: state.fillColor,
+            x1: box.x,
+            y1: box.y,
+            x2: box.x + box.w,
+            y2: box.y + box.h
+          });
+          state.detectedBoxes.splice(state.hoveredBoxIndex, 1);
+          state.hoveredBoxIndex = -1;
+          updateDetectedBadge();
+          renderAll();
+          return;
+        }
+
+        state.isDrawing = true;
+        state.startPt = pt;
+        state.currentPt = pt;
+        state.strokePoints = [pt];
+        renderOverlay();
+      });
+
+      overlayCanvas.addEventListener('pointermove', (e) => {
+        if (!state.hasImage) return;
+
+        if (state.isPanning) {
+          state.panX = e.clientX - state.panStart.x;
+          state.panY = e.clientY - state.panStart.y;
+          applyTransform();
+          return;
+        }
+
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+
+        if (state.isDrawing) {
+          state.currentPt = pt;
+          if (state.shape === 'brush') {
+            state.strokePoints.push(pt);
+          }
+          renderOverlay();
+          return;
+        }
+
+        // Hover check for Smart Text Scanner boxes
+        let foundIdx = -1;
+        for (let i = state.detectedBoxes.length - 1; i >= 0; i--) {
+          const b = state.detectedBoxes[i];
+          if (pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h) {
+            foundIdx = i;
+            break;
+          }
+        }
+        if (foundIdx !== state.hoveredBoxIndex) {
+          state.hoveredBoxIndex = foundIdx;
+          overlayCanvas.style.cursor = foundIdx !== -1 ? 'pointer' : 'crosshair';
+          renderOverlay();
+        }
+      });
+
+      function finishPointerInteraction(e) {
+        if (state.isPanning) {
+          state.isPanning = false;
+          overlayCanvas.style.cursor = state.spacePressed ? 'grab' : 'crosshair';
+          return;
+        }
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+
+        if (state.shape === 'rect' && state.startPt && state.currentPt) {
+          const w = Math.abs(state.currentPt.x - state.startPt.x);
+          const h = Math.abs(state.currentPt.y - state.startPt.y);
+          if (w >= 4 && h >= 4) {
+            pushOperation({
+              shape: 'rect',
+              mode: state.mode,
+              intensity: state.intensity,
+              fillColor: state.fillColor,
+              x1: state.startPt.x,
+              y1: state.startPt.y,
+              x2: state.currentPt.x,
+              y2: state.currentPt.y
+            });
+          }
+        } else if (state.shape === 'brush' && state.strokePoints.length > 0) {
+          pushOperation({
+            shape: 'brush',
+            mode: state.mode,
+            intensity: state.intensity,
+            brushSize: state.brushSize,
+            fillColor: state.fillColor,
+            points: [...state.strokePoints]
+          });
+        }
+
+        state.startPt = null;
+        state.currentPt = null;
+        state.strokePoints = [];
+        renderAll();
+      }
+
+      overlayCanvas.addEventListener('pointerup', finishPointerInteraction);
+      overlayCanvas.addEventListener('pointercancel', finishPointerInteraction);
+
+      // History Stack Management
+      function pushOperation(op) {
+        state.operations.push(op);
+        state.redoStack = [];
+        updateActionButtons();
+      }
+
+      function undo() {
+        if (state.operations.length === 0) return;
+        state.redoStack.push(state.operations.pop());
+        updateActionButtons();
+        renderAll();
+      }
+
+      function redo() {
+        if (state.redoStack.length === 0) return;
+        state.operations.push(state.redoStack.pop());
+        updateActionButtons();
+        renderAll();
+      }
+
+      undoBtn.addEventListener('click', undo);
+      redoBtn.addEventListener('click', redo);
+
+      resetAllBtn.addEventListener('click', () => {
+        if (state.operations.length === 0) return;
+        state.operations = [];
+        state.redoStack = [];
+        updateActionButtons();
+        renderAll();
+        showToast('All redactions cleared');
+      });
+
+      function updateActionButtons() {
+        const hasOps = state.operations.length > 0;
+        undoBtn.disabled = !hasOps;
+        redoBtn.disabled = state.redoStack.length === 0;
+        resetAllBtn.disabled = !hasOps;
+        copyBtn.disabled = !state.hasImage;
+        downloadBtn.disabled = !state.hasImage;
+        scanBtn.disabled = !state.hasImage;
+      }
+
+      // Hold-to-Peek Original Comparison
+      const startPeek = () => {
+        if (!state.hasImage) return;
+        state.isPeeking = true;
+        renderAll();
+      };
+      const stopPeek = () => {
+        if (!state.isPeeking) return;
+        state.isPeeking = false;
+        renderAll();
+      };
+
+      peekBtn.addEventListener('pointerdown', startPeek);
+      peekBtn.addEventListener('pointerup', stopPeek);
+      peekBtn.addEventListener('pointerleave', stopPeek);
+      peekBtn.addEventListener('pointercancel', stopPeek);
+
+      // Smart High-Contrast Text-Line Heuristic Scanner
+      function updateDetectedBadge() {
+        const count = state.detectedBoxes.length;
+        detectedCountBadge.textContent = count > 0 ? `${count} found` : '';
+        clearScanBtn.style.display = count > 0 ? 'inline-flex' : 'none';
+      }
+
+      scanBtn.addEventListener('click', () => {
+        if (!state.hasImage) return;
+
+        // Analyze current rendered pixels to detect dense horizontal text-like edges
+        const w = state.width;
+        const h = state.height;
+        const imgData = mainCtx.getImageData(0, 0, w, h).data;
+
+        // Compute grayscale luminance
+        const lum = new Uint8Array(w * h);
+        for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+          lum[p] = (imgData[i] * 77 + imgData[i + 1] * 150 + imgData[i + 2] * 29) >> 8;
+        }
+
+        // Compute horizontal gradient transitions per pixel
+        const edgeMap = new Uint8Array(w * h);
+        const edgeThreshold = 42;
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const idx = row + x;
+            const dx = Math.abs(lum[idx + 1] - lum[idx - 1]);
+            const dy = Math.abs(lum[idx + w] - lum[idx - w]);
+            if (dx > edgeThreshold || dy > edgeThreshold) {
+              edgeMap[idx] = 1;
+            }
+          }
+        }
+
+        // Group horizontal runs of high-contrast glyph edges into line segments
+        const rawSegments = [];
+        const maxGap = Math.max(10, Math.round(w * 0.016));
+        for (let y = 2; y < h - 2; y += 2) {
+          let runStart = -1;
+          let lastEdgeX = -1;
+          let edgeCount = 0;
+
+          for (let x = 2; x < w - 2; x++) {
+            if (edgeMap[y * w + x]) {
+              if (runStart === -1) runStart = x;
+              lastEdgeX = x;
+              edgeCount++;
+            } else if (runStart !== -1 && x - lastEdgeX > maxGap) {
+              const runWidth = lastEdgeX - runStart;
+              if (runWidth >= 28 && edgeCount / runWidth > 0.14) {
+                rawSegments.push({ x1: runStart, x2: lastEdgeX, y });
+              }
+              runStart = -1;
+              edgeCount = 0;
+            }
+          }
+          if (runStart !== -1) {
+            const runWidth = lastEdgeX - runStart;
+            if (runWidth >= 28 && edgeCount / runWidth > 0.14) {
+              rawSegments.push({ x1: runStart, x2: lastEdgeX, y });
+            }
+          }
+        }
+
+        // Merge vertically adjacent text segments into bounding boxes
+        const boxes = [];
+        for (const seg of rawSegments) {
+          let merged = false;
+          for (const box of boxes) {
+            const verticalClose = Math.abs(seg.y - box.y2) <= 6;
+            const overlapX = Math.min(seg.x2, box.x2) - Math.max(seg.x1, box.x1);
+            const minWidth = Math.min(seg.x2 - seg.x1, box.x2 - box.x1);
+            if (verticalClose && overlapX > minWidth * 0.45) {
+              box.x1 = Math.min(box.x1, seg.x1);
+              box.x2 = Math.max(box.x2, seg.x2);
+              box.y2 = seg.y;
+              merged = true;
+              break;
+            }
+          }
+          if (!merged) {
+            boxes.push({ x1: seg.x1, y1: seg.y, x2: seg.x2, y2: seg.y });
+          }
+        }
+
+        // Filter valid text-line aspect ratios and add comfortable redaction padding
+        const padX = 6;
+        const padY = 5;
+        state.detectedBoxes = boxes
+          .filter(b => {
+            const bw = b.x2 - b.x1;
+            const bh = b.y2 - b.y1;
+            return bw >= 32 && bh >= 6 && bh <= 64 && bw / Math.max(1, bh) >= 1.6;
+          })
+          .map(b => ({
+            x: Math.max(0, b.x1 - padX),
+            y: Math.max(0, b.y1 - padY),
+            w: Math.min(w - Math.max(0, b.x1 - padX), (b.x2 - b.x1) + padX * 2),
+            h: Math.min(h - Math.max(0, b.y1 - padY), (b.y2 - b.y1) + padY * 2)
+          }));
+
+        updateDetectedBadge();
+        renderOverlay();
+        showToast(
+          state.detectedBoxes.length > 0
+            ? `Detected ${state.detectedBoxes.length} text lines — click any box to redact`
+            : 'No high-contrast text lines detected'
+        );
+      });
+
+      clearScanBtn.addEventListener('click', () => {
+        state.detectedBoxes = [];
+        state.hoveredBoxIndex = -1;
+        updateDetectedBadge();
+        renderOverlay();
+      });
+
+      // Clean Metadata-Free PNG Export & Clipboard Copy
+      downloadBtn.addEventListener('click', () => {
+        if (!state.hasImage) return;
+        // Re-render clean image without overlay guides
+        state.isPeeking = false;
+        renderAll();
+
+        const cleanDataUrl = mainCanvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        link.download = `redacted-${stamp}.png`;
+        link.href = cleanDataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('Exported clean PNG (all EXIF/GPS metadata stripped)');
+      });
+
+      copyBtn.addEventListener('click', () => {
+        if (!state.hasImage) return;
+        state.isPeeking = false;
+        renderAll();
+
+        mainCanvas.toBlob(async (blob) => {
+          if (!blob) return;
+          try {
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': blob })
+            ]);
+            showToast('Copied clean PNG to clipboard!');
+          } catch (err) {
+            showToast('Clipboard write blocked by browser permissions — use Export PNG');
+          }
+        }, 'image/png');
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+          e.preventDefault();
+          fileInput.click();
+        } else if (e.code === 'Space' && !state.spacePressed && state.hasImage) {
+          state.spacePressed = true;
+          overlayCanvas.style.cursor = 'grab';
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.spacePressed = false;
+          if (!state.isPanning) {
+            overlayCanvas.style.cursor = state.hoveredBoxIndex !== -1 ? 'pointer' : 'crosshair';
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
