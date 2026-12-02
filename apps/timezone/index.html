@@ -844,7 +844,6 @@
     (function () {
       "use strict";
 
-      // Curated popular city aliases mapped to canonical IANA time zones
       const MAJOR_CITIES = [
         { city: "New York", region: "USA (Eastern)", tz: "America/New_York" },
         { city: "Los Angeles", region: "USA (Pacific)", tz: "America/Los_Angeles" },
@@ -905,7 +904,6 @@
         { city: "UTC / GMT", region: "Coordinated Universal Time", tz: "UTC" }
       ];
 
-      // Build complete searchable catalog using Intl.supportedValuesOf('timeZone')
       const ALL_IANA_ZONES = (typeof Intl.supportedValuesOf === "function")
         ? Intl.supportedValuesOf("timeZone")
         : Array.from(new Set(MAJOR_CITIES.map(c => c.tz)));
@@ -943,21 +941,16 @@
         return list;
       })();
 
-      // Application State
       const userLocalTz = detectLocalTimeZone();
       const state = {
         title: "Team Sync",
-        // Anchor date in YYYY-MM-DD (interpreted in the first/anchor city's local midnight)
         dateStr: getTodayDateStr(userLocalTz),
-        // Offset in minutes from 00:00 of the anchor city's selected date (0 to 1425 in 15-min steps)
-        offsetMinutes: 540, // 09:00 default
-        // Selected participants: [{ id, label, tz }]
+        offsetMinutes: 540,
         zones: [],
         fairHours: new Set(),
         showFairOverlay: false
       };
 
-      // DOM Elements
       const els = {
         recipientBanner: document.getElementById("recipientBanner"),
         bannerTitle: document.getElementById("bannerTitle"),
@@ -985,8 +978,6 @@
         suggestionsList: document.getElementById("suggestionsList"),
         toast: document.getElementById("toast")
       };
-
-      // --- Intl Helper Functions ---
 
       function isValidTimeZone(tz) {
         try {
@@ -1023,10 +1014,6 @@
         return `${map.year}-${map.month}-${map.day}`;
       }
 
-      /**
-       * Converts a wall-clock date (YYYY-MM-DD) + hour/minute in a specific IANA timezone
-       * into an exact UTC Date object, accurately accounting for DST transitions.
-       */
       function zonedWallClockToUtcDate(dateStr, hour, minute, tz) {
         const [y, m, d] = dateStr.split("-").map(Number);
         const utcGuess = Date.UTC(y, m - 1, d, hour, minute, 0, 0);
@@ -1047,7 +1034,6 @@
           return Date.UTC(map.year, map.month - 1, map.day, map.hour, map.minute, map.second);
         };
 
-        // Two-pass refinement handles DST spring-forward / fall-back boundaries cleanly
         const pass1Wall = getZonedComponents(utcGuess);
         const diff1 = utcGuess - pass1Wall;
         const candidate1 = utcGuess + diff1;
@@ -1057,9 +1043,6 @@
         return new Date(candidate1 + diff2);
       }
 
-      /**
-       * Extracts structured date/time details for a given UTC Date in a target IANA time zone.
-       */
       function getZonedDetails(utcDate, tz) {
         const fmt = new Intl.DateTimeFormat("en-US", {
           timeZone: tz,
@@ -1082,7 +1065,6 @@
         const ampm = hour24 >= 12 ? "PM" : "AM";
         const minStr = String(minute).padStart(2, "0");
 
-        // ISO calendar date in that zone for day-shift comparison
         const isoParts = new Intl.DateTimeFormat("en-CA", {
           timeZone: tz,
           year: "numeric",
@@ -1121,12 +1103,6 @@
         }
       }
 
-      /**
-       * Classifies local hour (0-23) into waking/work, shoulder, or sleeping.
-       * Waking/Work: 08:00 - 19:59 (8 AM - 8 PM)
-       * Shoulder: 07:00 - 07:59 and 20:00 - 22:59 (7 AM, 8 PM - 11 PM)
-       * Sleeping: 23:00 - 06:59 (11 PM - 7 AM)
-       */
       function classifyHour(hour24) {
         if (hour24 >= 8 && hour24 < 20) {
           return { key: "work", label: "Work/Awake", score: 2 };
@@ -1147,8 +1123,6 @@
         return new Date(base.getTime() + state.offsetMinutes * 60 * 1000);
       }
 
-      // --- URL Hash Encoding & Decoding (Zero-Backend State) ---
-
       function encodeStateToHash() {
         const selectedUtc = getSelectedUtcDate();
         const payload = {
@@ -1158,7 +1132,6 @@
           z: state.zones.map(z => ({ l: z.label, tz: z.tz }))
         };
         const json = JSON.stringify(payload);
-        // UTF-8 safe base64url encoding
         const bytes = new TextEncoder().encode(json);
         let bin = "";
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -1208,8 +1181,6 @@
         }
       }
 
-      // --- Initialization ---
-
       function init() {
         initTheme();
 
@@ -1218,7 +1189,6 @@
           state.title = shared.title;
           state.zones = shared.zones;
 
-          // Ensure recipient's own local time zone is visible if not already included
           const hasLocal = state.zones.some(z => z.tz === userLocalTz);
           if (!hasLocal) {
             state.zones.unshift({
@@ -1228,7 +1198,6 @@
             });
           }
 
-          // Align anchor date and scrubber offset to the shared UTC timestamp
           const anchorTz = state.zones[0].tz;
           const detailsInAnchor = getZonedDetails(shared.utcDate, anchorTz);
           state.dateStr = detailsInAnchor.isoDate;
@@ -1238,7 +1207,6 @@
 
           showRecipientBanner(shared.title, shared.utcDate);
         } else {
-          // Default setup: User's detected local zone + 3 major global hubs
           const defaults = [
             { label: `${formatCityFromTz(userLocalTz)} (You)`, tz: userLocalTz },
             { label: "London", tz: "Europe/London" },
@@ -1270,8 +1238,6 @@
         els.recipientBanner.classList.add("visible");
       }
 
-      // --- Theme Handling ---
-
       function initTheme() {
         const saved = localStorage.getItem("tz_overlap_theme");
         const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -1290,8 +1256,6 @@
           els.themeLabel.textContent = "Dark Mode";
         }
       }
-
-      // --- Rendering ---
 
       function renderAxisHeader() {
         els.axisCells.innerHTML = "";
@@ -1331,7 +1295,6 @@
           const row = document.createElement("div");
           row.className = "tz-row";
 
-          // Left metadata column
           const meta = document.createElement("div");
           meta.className = "tz-meta";
 
@@ -1358,7 +1321,6 @@
             </div>
           `;
 
-          // Right 24-hour blocks column
           const track = document.createElement("div");
           track.className = "hours-track";
           track.dataset.rowIndex = String(index);
@@ -1430,8 +1392,6 @@
         els.awakeSummaryBadge.className = awakeCount === total ? "badge good" : "badge";
       }
 
-      // --- Best-Time Finder ("Find Fair Overlap") ---
-
       function computeBestOverlap() {
         if (state.zones.length === 0) return;
 
@@ -1439,7 +1399,6 @@
         const hourScores = [];
 
         for (let h = 0; h < 24; h++) {
-          // Evaluate midpoint of each hour block (h:30)
           const slotUtc = new Date(anchorMidnight.getTime() + (h * 60 + 30) * 60 * 1000);
           let awakeCount = 0;
           let qualityScore = 0;
@@ -1466,7 +1425,6 @@
         state.fairHours = new Set(bestHours);
         state.showFairOverlay = true;
 
-        // Jump scrubber to the first optimal hour if current time isn't already optimal
         const currentHour = Math.floor(state.offsetMinutes / 60);
         if (!state.fairHours.has(currentHour) && bestHours.length > 0) {
           state.offsetMinutes = bestHours[0] * 60;
@@ -1498,8 +1456,6 @@
 
         els.suggestionsPanel.classList.add("visible");
       }
-
-      // --- Smart City Search ---
 
       function handleCitySearch(query) {
         const q = query.trim().toLowerCase();
@@ -1559,8 +1515,6 @@
         showToast(`Added ${label}`);
       }
 
-      // --- ICS Calendar File Generator ---
-
       function formatUtcForIcs(date) {
         const pad = (n) => String(n).padStart(2, "0");
         return (
@@ -1577,16 +1531,15 @@
 
       function escapeIcsText(str) {
         return String(str)
-          .replace(/\/g, "\\")
-          .replace(/;/g, "\;")
-          .replace(/,/g, "\,")
-          .replace(/
-/g, "\n");
+          .replace(/\\/g, "\\\\")
+          .replace(/;/g, "\\;")
+          .replace(/,/g, "\\,")
+          .replace(/\n/g, "\\n");
       }
 
       function downloadIcsFile() {
         const startUtc = getSelectedUtcDate();
-        const endUtc = new Date(startUtc.getTime() + 60 * 60 * 1000); // Default 1 hour duration
+        const endUtc = new Date(startUtc.getTime() + 60 * 60 * 1000);
         const nowUtc = new Date();
         const title = state.title.trim() || "Scheduled Event";
 
@@ -1596,12 +1549,7 @@
         });
 
         const shareUrl = window.location.origin + window.location.pathname + encodeStateToHash();
-        const description = `Local Times Across Participants:
-${breakdownLines.join("
-")}
-
-Interactive TimeZone Link:
-${shareUrl}`;
+        const description = `Local Times Across Participants:\n${breakdownLines.join("\n")}\n\nInteractive TimeZone Link:\n${shareUrl}`;
 
         const icsContent = [
           "BEGIN:VCALENDAR",
@@ -1618,8 +1566,7 @@ ${shareUrl}`;
           `DESCRIPTION:${escapeIcsText(description)}`,
           "END:VEVENT",
           "END:VCALENDAR"
-        ].join("
-");
+        ].join("\r\n");
 
         const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -1633,8 +1580,6 @@ ${shareUrl}`;
         URL.revokeObjectURL(url);
         showToast("Downloaded .ics calendar invite!");
       }
-
-      // --- Event Listeners & Scrubber Dragging ---
 
       function bindEvents() {
         els.themeToggleBtn.addEventListener("click", () => {
@@ -1714,7 +1659,6 @@ ${shareUrl}`;
 
         els.downloadIcsBtn.addEventListener("click", downloadIcsFile);
 
-        // Pointer dragging for the 24-hour scrubber
         let isDragging = false;
 
         const updateFromClientX = (clientX) => {
@@ -1722,7 +1666,6 @@ ${shareUrl}`;
           if (rect.width <= 0) return;
           const relX = Math.max(0, Math.min(rect.width, clientX - rect.left));
           const rawMinutes = (relX / rect.width) * 1440;
-          // Snap to 15-minute intervals
           const snapped = Math.max(0, Math.min(1425, Math.round(rawMinutes / 15) * 15));
           if (snapped !== state.offsetMinutes) {
             state.offsetMinutes = snapped;
@@ -1745,7 +1688,6 @@ ${shareUrl}`;
           isDragging = false;
         });
 
-        // Keyboard accessibility for scrubber
         els.scrubberLine.addEventListener("keydown", (e) => {
           if (e.key === "ArrowLeft") {
             state.offsetMinutes = Math.max(0, state.offsetMinutes - 15);
@@ -1758,8 +1700,6 @@ ${shareUrl}`;
           }
         });
       }
-
-      // --- Utilities ---
 
       let toastTimer = null;
       function showToast(msg) {
