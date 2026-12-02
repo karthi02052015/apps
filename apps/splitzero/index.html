@@ -957,6 +957,7 @@
 
         const sumWeights = weightsMinor.reduce((acc, w) => acc + Math.max(0, w), 0);
         if (sumWeights === 0) {
+          // Fallback to equal distribution if all weights are zero
           const base = Math.trunc(totalMinor / n);
           let rem = totalMinor - base * n;
           for (let i = 0; i < n; i++) {
@@ -1019,6 +1020,7 @@
             });
           });
 
+          // Calculate Tax, Tip, and Discount in minor units
           const taxVal = Number(exp.tax?.value) || 0;
           const tipVal = Number(exp.tip?.value) || 0;
           const discVal = Number(exp.discount?.value) || 0;
@@ -1041,11 +1043,13 @@
           const netExtraMinor = taxMinor + tipMinor - discMinor;
           const expTotalMinor = Math.max(0, rawSubtotalMinor + netExtraMinor);
 
+          // Allocate extras proportionally based on each person's subtotal in this bill
           const allocatedExtras = allocateProportionally(netExtraMinor, expItemMinor);
           for (let i = 0; i < n; i++) {
             extraMinor[i] += allocatedExtras[i];
           }
 
+          // Credit payer
           if (pIndexMap.has(exp.paidBy)) {
             paidMinor[pIndexMap.get(exp.paidBy)] += expTotalMinor;
           }
@@ -1076,6 +1080,7 @@
           };
         });
 
+        // Greedy Minimum-Transaction Settlement Algorithm
         const debtors = [];
         const creditors = [];
 
@@ -1513,8 +1518,7 @@
         lines.push("");
         lines.push(`View itemized receipt: ${shareUrl}`);
 
-        return lines.join("
-");
+        return lines.join("\n");
       }
 
       async function copyToClipboard(text, successMsg) {
@@ -1556,6 +1560,7 @@
         const newPerson = { id: uid("p"), name };
         state.participants.push(newPerson);
 
+        // If no expenses exist yet, auto-create first bill when 2nd person is added
         if (state.expenses.length === 0 && state.participants.length >= 2) {
           state.expenses.push({
             id: uid("e"),
